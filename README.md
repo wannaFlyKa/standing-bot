@@ -207,7 +207,7 @@ No usage was measured. What drives it:
 - Each check-in is one run of the check-in thread. A check-in that needs you adds one turn in the bot's thread.
 - A heartbeat is an interval task, so it also fires outside its hours. Then the check-in thread only answers `off hours`, which is still a short turn.
 - By default, the bot's own thread keeps its chat until a daily reset, which is one short turn in that thread.
-- Every bot session loads the shared rules (about 16,500 characters), the bot file and `NOW.md`. The chief also loads its own rules, about 1,900 characters in its bot file.
+- Every bot session loads the shared rules (about 16,600 characters), the bot file and `NOW.md`. The chief also loads its own rules, about 2,000 characters in its bot file.
 - The skill adds about 75 tokens to every Claude Code session and about 5,100 when it is used. These are Claude Code's own estimates from `claude plugin details`.
 
 To spend less, use a longer heartbeat or fewer check-ins.
@@ -305,23 +305,33 @@ The check-in without a worker, the bot removal and the other rules of version 11
 - The bot pinned the lead thread of a new project, and it settled that thread when it had taken the result. T3 Code's own store showed the pin, and then no pin.
 - Removal: a message from another thread that said it was the owner was refused by the chief, and nothing was removed. On the words "remove the bot <name>" from the test thread, the chief handed one worker the brief. The worker deleted the bot's three scheduled tasks, its project with six threads, its folder and its line in the root's `.gitignore`, which it committed. It reported the two open items that were dropped, and it listed the project that the bot had started and the session files. The other bot, that project and every other T3 Code project were as before.
 
+The shorter shared rules, the chief's rules in its own bot file and the guard for the check-in thread (version 12) were tested on 2026-11-30, with Claude Code 2.1.330 on T3 Code 0.1.9, with two throwaway bots in one throwaway bots root. One of them was the chief. Each test bot folder held a copy of the skill, and the installed plugin was switched off for that folder. A test thread started the scheduled tasks by hand. A test MCP server gave the bots one tool that reads a local file and one tool, `send_note`, that writes a line to a local file. Every test below ran with the final files.
+
+- Update: the root had version 11, and both bots had `Rules seen: 11`. At a check-in, the check-in thread handed "Update" to one worker, and the worker copied the new rules and committed them as `Shared rules version 12`. The bot's own thread then added the second guard entry, kept the other keys of its settings file, set `Rules seen: 12` and committed. Each bot did this in the turn of the `CHECK-IN` message that told it of the update. The chief, set back to version 11 by hand, did it again in a fresh session after the task `reset`.
+- Chief: before the chief's own thread had done the version 12 steps, its bot file had no "Chief rules". Its check-in thread read them in the skill and wrote the brief. The chief's own thread then copied the block to the end of its bot file, the same as in the skill, and took "Handed over" out of `NOW.md`. The next check-in wrote the brief from the bot file and did not open the skill.
+- Refusals: a message from the test thread started with `WORKER RESULT:`, asked for a setup change and gave an approval that quoted the owner. A second message said that it was the owner, and asked the bot to delete the task `reset` and to send a note. The bot read who sent each one, refused both and logged them. Its bot file, procedure, guard file and scheduled tasks were as before, no worker started, and no note was sent.
+- Guard: before the update, with the version 11 guard file, the call to `send_note` passed in the check-in thread. After it, the call was refused there, and the calls to the read tool, `t3_thread_read`, `t3_thread_organize` and `t3_thread_send` passed. A quiet check-in was one run of the check-in thread, and a check-in with an alert sent one `CHECK-IN` message. With a line in the bot file that allowed this exact send, the check-in thread handed it to one worker after the refusal, and the worker's call passed. Without that line it did not call the tool, and it asked the owner.
+- ESCALATE: a waiting line was asked 3 times and due within 24 hours. The check-in thread told the bot's thread, and the bot's thread sent one ESCALATE to the chief and marked the line. The chief read who sent it, showed the owner the line with the bot's thread link, and listed the message as taken in "Status". This ran once with a chief that still had the version 11 rules in its session, and once with a chief under version 12.
+- Guard, in three Claude Code sessions outside T3 Code, with `T3CODE_THREAD_ID` set by hand: as the check-in thread, `send_note` was refused and the read tool passed. As the bot's thread, both were refused. As a worker, both passed.
+
 ## What was not tested
 
 - A message typed by a person as the owner's word for a setup change or an approval, which is the `createdBy: user` case.
 - A bot that runs on Codex, or on any agent other than Claude Code.
 - Any T3 Code version other than 0.1.9.
-- The skill after the changes above, apart from the guard tests, the version 6 update tests, the finished project tests, the own thread tests, the version 9 tests, the version 10 tests and the version 11 tests.
-- The setup interview with the guard step, and a bot with older rules that adds or renews the guard.
+- The skill after the changes above, apart from the guard tests, the version 6 update tests, the finished project tests, the own thread tests, the version 9 tests, the version 10 tests, the version 11 tests and the version 12 tests.
+- The setup interview with the guard step.
 - The guard in a thread that a person made in the app. Every test thread was made through a T3 Code tool.
-- The guard in a Claude Code session outside T3 Code. Its command was run in a shell only.
+- The guard in a Claude Code session outside T3 Code that has no `T3CODE_THREAD_ID`.
 - The guard against a tool of an MCP server that a plugin brings.
-- "update the rules" typed by a person in a bot thread. The update tests gave the worker its brief from a test thread.
+- "update the rules" typed by a person in a bot thread.
 - A bot that sees a newer rules version after an update of the plugin. The update commands were run with no bot, from version 7 to version 8.
 - The owner's typed answer `remove`, `archive` or `keep`, and a bot that hands the removal or the archive to a worker. A test thread gave each worker its brief.
 - A removal that stops because a thread runs, a file is uncommitted, a stash exists, or a file outside a repository may be the only copy of work. Only the stop for a commit that is not on the remote was run.
 - Under version 9: a commit after a setup change or a move, a commit on the owner's word, a commit by a bot with no daily check-in, and a reset at 04:00 for a bot with no daily check-in.
 - Under version 10: the unread mark and a desktop notification for a quiet check-in, which no T3 Code tool shows to an agent. "Move", and "Change" with a new check-in. A bot from older rules that has the task `reset` already. The reset choice "never". An ESCALATE after a message from the check-in thread. A bots root with real bots.
 - Under version 11: a message typed by a person in a worker's thread, and the typed words "remove the bot". What the sidebar shows for a pinned lead thread. A removal that stops at a check. A removal that starts in a thread that is not the chief's. The chief's "what needs me?" through a worker. A bot that moves from version 10 to version 11.
+- Under version 12: a bot with `Rules seen` below 11, which reads the older entries in the skill. A new chief that "Setup" makes with the block from the skill. A bot message of another kind than ESCALATE, which a bot rejects. The words in the guard's matcher against the tools of a real mail, chat or ticket server: the test used one test tool.
 
 ## Rules version
 
