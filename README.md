@@ -129,7 +129,7 @@ When a project is done and its change is merged or pushed, or you said that the 
 
 ## The chief
 
-One bot can be the chief. Its bot file has the line `Role: chief`. Setup asks about it only while no bot is the chief.
+One bot can be the chief. Its bot file has the line `Role: chief` and the section "Chief rules", which setup copies there from the skill. No other bot loads those rules. Setup asks about a chief only while no bot is the chief.
 
 The chief:
 

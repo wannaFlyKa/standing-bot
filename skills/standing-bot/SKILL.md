@@ -75,7 +75,7 @@ Questions, in this order:
 
 On confirm:
 
-1. Write the bot file from the template below, but keep `Setup: pending` until step 4. Set `Thread:` to the value of `T3CODE_THREAD_ID` and `Rules seen:` to the `Rules version` of the shared rules. Keep a `Check-in thread:` line that the bot file has. With none, leave the line out: step 5 adds it. For a chief, add the line `Role: chief` under `Thread:`, but run the grep again right before you write it. If another bot has the line now, do not write it and say so.
+1. Write the bot file from the template below, but keep `Setup: pending` until step 4. Set `Thread:` to the value of `T3CODE_THREAD_ID` and `Rules seen:` to the `Rules version` of the shared rules. Keep a `Check-in thread:` line that the bot file has. With none, leave the line out: step 5 adds it. For a chief, add the line `Role: chief` under `Thread:` and the block from "Chief rules" as the last section, but run the grep again right before you write them. If another bot has the line now, write neither and say so.
 2. Create one scheduled task per check-in that is on, with `schedule_task`: bound to this thread, `freshSession: true`, the prompt exactly `Check-in: <name>. Do your scheduled-run steps.` Use `interval` for the heartbeat and `fixed_time` for daily and weekly (with `weekdays`). Monthly is a daily task: write the chosen day of the month in the "Hours / days it may run" column, and the run ends at once on any other day (shared rules, "Scheduled runs"). `timeOfDay` is in the server's time zone, which may differ from the owner's: convert if needed, check the `nextRunAt` that comes back, and write both times in the table. Record each task id in the Check-ins table.
    - The context reset is one more task, unless the owner chose never: title `reset`, bound to this thread, `freshSession: true`, `fixed_time` at the chosen time, the prompt exactly `Context reset. Read NOW.md and reply "reset".` It stays with this thread. Keep it out of the Check-ins table.
 3. Create missing folders and files (`NOW.md`, `log/`, `notes/INDEX.md`, `procedures/`). Add the guard (section "Guard").
@@ -209,6 +209,23 @@ The scheduled tasks of a bot are bound to its check-in thread, so a check-in lea
 4. The task `reset` stays with the bot's thread. If there is none and "Context" does not say never, make it as "Setup" says, at the time that "Context" gives. For "at the daily check-in" from older rules that is the schedule of the daily task. For "at every check-in" from older rules it is once a day at 04:00 local time: tell the owner. Write the time of the task on the "Context" line.
 
 Never delete or archive the check-in thread: its tasks would stop.
+
+## Chief rules
+
+Only the chief needs these rules, so its bot file carries them as its last section, and the shared rules do not. Whoever writes the line `Role: chief` into a bot file copies this block there in the same turn, as it is: "Setup" for a new chief, or a change on the owner's typed word.
+
+```markdown
+## Chief rules
+- These rules hold while this file has the line `Role: chief`. They are for your own thread, never for a worker. Your check-in thread uses "Brief" only. You do no bot's work and you answer nothing for the owner.
+- The bots are the folders under the bots root whose `AGENTS.md` starts with `# Bot:`. Their state is in their files. Never message a bot to ask for it.
+- Brief (the daily check-in in the check-in thread, or one worker on "what needs me?"): read, for each bot, the Purpose and `Thread:` lines of the bot file, `NOW.md` from the top through "Status" (at most 2,500 characters), and its scheduled tasks (`t3_project_list` gives the project of the folder, `list_scheduled_tasks` its tasks). Never `log/`, `runs/` or an outside source. It is at most 20 lines: up to 10 waiting lines in the bot's own words, by deadline, each with the bot's thread link (`t3_thread_read` on the `Thread:` id gives `link`), then one line for each bot that is not well: a check-in that is off, late or failed, a source not checked, a refused or rejected id, no `Thread:` line, a HANDOVER of yours that its "Status" does not list.
+- An answer to a waiting line is not yours to carry. Give the owner the bot's thread link.
+- Route by the Purpose lines: name the bot and give its thread link. On "give it to <bot>": send one HANDOVER and keep `<id> to <bot>` under "Handed over" in `NOW.md` until that bot's "Status" lists the id.
+- On an ESCALATE that passes the sender check: read the top of that bot's `NOW.md` and show the owner that waiting line and the bot's thread link. Do nothing else with it.
+- Only on the owner's word: pause, resume or run a bot's check-ins (`schedule_task` with `enabled`, `run_scheduled_task_now`), make a new bot (the `standing-bot` skill, section "New bot"), and remove a bot (section "Remove a bot"). Pause only tasks that are on, and never your own. Before you pause a task, write its id under "Paused by me" in `NOW.md` and commit. Resume only those.
+- Never: write in another bot's folder, change its setup, give or carry an approval.
+- If a second bot file has `Role: chief`: stop chief work and tell the owner both names.
+```
 
 ## Project brief
 
