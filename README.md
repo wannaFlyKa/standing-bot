@@ -136,7 +136,6 @@ The chief:
 - reads the top of every bot's `NOW.md` and its scheduled tasks: its check-in thread at the daily check-in, one worker when you ask
 - tells you what waits on you, at its daily check-in or when you ask "what needs me?": up to 10 lines, each with the bot's thread link, then one line for each bot that is not well
 - names the right bot for a request and gives you its thread link
-- sends one HANDOVER message when you say "give it to <bot>"
 - shows you a question that a bot escalated. A bot escalates once, when it has asked you 3 times and the answer is due within 24 hours
 - pauses, resumes or runs a bot's check-ins, makes a new bot, and removes a bot through one worker, only on your word. For a removal you must type it
 
@@ -167,7 +166,7 @@ An approval counts once, for the act named in the same message.
 - `NOW.md` holds at most 4,000 characters and pointers to the last 5 finished worker results. A log entry says what and why in at most 300 characters. A worker's result holds at most 20 lines.
 - At most 5 key results.
 - The bot asks you before it starts a third project while two are in flight.
-- Bots send each other two kinds of message only: HANDOVER from the chief to a bot, and ESCALATE from a bot to the chief. Neither is answered by message.
+- Bots send each other one kind of message only: ESCALATE from a bot to the chief. It is not answered by message.
 - A bot cannot message a bot that runs with a broader runtime mode.
 - Each bot folder is a local git repository, and so is the bots root. The rules say never push them and never add a remote.
 - A monthly check-in is a daily task that ends at once on every other day.
