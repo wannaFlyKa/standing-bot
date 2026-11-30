@@ -131,10 +131,10 @@ Reset: <the owner's choice: once a day at <time>, or never>
 
 ## Guard
 
-The guard is a Claude Code hook in `<bot folder>/.claude/settings.json`. It blocks each MCP tool but the T3 tools in the matcher of `claude-settings.json`, in every thread in the bot's folder but two: a worker, whose `T3CODE_THREAD_ID` starts with `thread:delegated-task:`, and the check-in thread, whose id is on the `Check-in thread:` line of the bot file. The hook also acts in the running session, a few seconds after the file is written.
+The guard is a Claude Code hook in `<bot folder>/.claude/settings.json`, with the two entries of `claude-settings.json`. The first entry blocks each MCP tool but the T3 tools in its matcher, in every thread in the bot's folder but two: a worker, whose `T3CODE_THREAD_ID` starts with `thread:delegated-task:`, and the check-in thread, whose id is on the `Check-in thread:` line of the bot file. The second entry acts in the check-in thread only. There it blocks each MCP tool whose name has one of the send and write words in its matcher, but not `t3_thread_send` and `schedule_task`. The hook also acts in the running session, a few seconds after the file is written.
 
 - The agent is Claude Code and the bot folder has no `.claude/settings.json`: make the folder `.claude` and copy `${CLAUDE_SKILL_DIR}/claude-settings.json`, the file beside this SKILL.md, to that path.
-- The agent is Claude Code and the file exists: keep what is there, and make sure the list `hooks.PreToolUse` holds the entry from `claude-settings.json` exactly once. An older guard is an entry that differs from that entry and whose only command starts with `case "$T3CODE_THREAD_ID" in thread:delegated-task:*) exit 0;;`: delete it. Touch no other hook.
+- The agent is Claude Code and the file exists: keep what is there, and make sure the list `hooks.PreToolUse` holds each of the two entries from `claude-settings.json` exactly once. An older guard is an entry that differs from both and whose only command starts with `case "$T3CODE_THREAD_ID" in`: delete it. Touch no other hook.
 - The agent is any other one: there is no guard. Write no hook.
 
 ## Change

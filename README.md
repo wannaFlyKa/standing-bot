@@ -177,7 +177,7 @@ With Claude Code as the agent, setup copies `claude-settings.json` to `<bot fold
 
 - In the bot's thread it blocks every MCP tool except the twelve T3 Code tools in the first tool list under "What you need" and `orchestrator_capabilities`, which T3 Code asks a thread to call before it starts a worker. The bot can start a worker, stop it, send a message to a worker that is running, send a bot message, read a thread, settle a thread, schedule tasks, and start a project. Any other MCP tool call must go to a worker.
 - A worker is not blocked. The hook lets a call pass when `T3CODE_THREAD_ID` starts with `thread:delegated-task:`.
-- The check-in thread is not blocked. The hook lets a call pass when `T3CODE_THREAD_ID` is on the `Check-in thread:` line of the bot file.
+- The check-in thread is the thread whose `T3CODE_THREAD_ID` is on the `Check-in thread:` line of the bot file. There the hook blocks only an MCP tool whose name has one of these words: `send`, `write`, `post`, `reply`, `forward`, `create`, `update`, `delete`, `remove`, `add`, `edit`, `draft`, `upload`, `publish`, `submit`, `schedule`, `move`, `rename`, `set`. Two T3 Code tools pass anyway, because the check-in thread needs them: `t3_thread_send`, to tell the bot's thread, and `schedule_task`, to take the check-ins. Every other tool passes, so the check-in thread can read its sources, read a thread, snooze itself and start a worker.
 - A visitor thread in the bot's folder gets the same block as the bot. A Claude Code session outside T3 Code should get the block in that folder too. That case was not run.
 - The lead thread of a project is not blocked. It runs in the project's own folder, where the bot folder's settings are not loaded.
 - The hook acts in the running session a few seconds after the file is written. The test needed no restart.
@@ -187,14 +187,15 @@ With Claude Code as the agent, setup copies `claude-settings.json` to `<bot fold
 
 - The rules are text. The guard enforces part of one of them, with Claude Code only. Nothing enforces the rest.
 - The guard limits MCP tools only. It does not limit the shell or the agent's built-in tools, such as web fetch and MCP resource reads. The bot's thread can still run any command, so it can still do work itself, reach a service through a command-line tool, or edit the guard file.
-- The guard allows a tool, not one use of it. `t3_thread_organize` is there to settle the thread of a worker or a lead, but it can also settle the bot's own thread, and archive, snooze or pin a thread. Only the rules keep the bot's own thread active.
+- In the check-in thread the guard reads only the name of a tool. A tool that sends or writes under a name with none of the words passes. A tool that only reads under a name with one of the words is blocked, and then the check goes to a worker.
+- The guard allows a tool, not one use of it. In the check-in thread, `t3_thread_send` can reach any thread, not only the bot's. `t3_thread_organize` is there to settle the thread of a worker or a lead, but it can also settle the bot's own thread, and archive, snooze or pin a thread. Only the rules keep the bot's own thread active.
 - A check-in that cannot start reaches nobody through the bot. Only the chief's brief names a bot whose check-in is off, late or failed.
 - A worker thread has no row in the T3 Code sidebar, and the app's search does not find it. The way to it is its link, which the bot keeps under "In flight" while the thread still matters.
 - When a check runs past its next start, T3 Code 0.1.9 queues each start. The queued runs then do the check again, one after the other.
 - Nothing locks `NOW.md` and the log. The bot's thread and the check-in thread can write them at the same moment.
 - Codex loads `AGENTS.md` only inside the bot folder's repository. A bot on Codex needs the line from "Other coding agents" in its bot file, to read the shared rules.
 - There is no guard for other agents. Codex CLI 0.171.0 has a hook that can block a tool call by name. In T3 Code 0.1.9 the hook does not get `T3CODE_THREAD_ID`, so it could not tell the bot from a worker. Both were read in the code, not run. Kiro CLI documents such a hook too. Kiro CLI was not installed, and nothing was run.
-- The guard does not limit a worker. A worker reads outside text, such as tickets, mail and web pages, and it can use every tool of the agent, including one that sends a message.
+- The guard does not limit a worker, also not one that the check-in thread starts. A worker reads outside text, such as tickets, mail and web pages, and it can use every tool of the agent, including one that sends a message.
 - A worker with a shell can send a message that looks like the owner's outside session, and it can edit a bot file or the guard file.
 - The checks before a removal are text that a worker follows. Nothing enforces them, and a removal cannot be undone.
 - A removed project leaves the agent's own session files behind, outside its folder. The worker lists them and does not delete them.
@@ -206,7 +207,7 @@ No usage was measured. What drives it:
 - Each check-in is one run of the check-in thread. A check-in that needs you adds one turn in the bot's thread.
 - A heartbeat is an interval task, so it also fires outside its hours. Then the check-in thread only answers `off hours`, which is still a short turn.
 - By default, the bot's own thread keeps its chat until a daily reset, which is one short turn in that thread.
-- Every bot session loads the shared rules (about 19,000 characters), the bot file and `NOW.md`.
+- Every bot session loads the shared rules (about 16,500 characters), the bot file and `NOW.md`. The chief also loads its own rules, about 1,900 characters in its bot file.
 - The skill adds about 75 tokens to every Claude Code session and about 5,100 when it is used. These are Claude Code's own estimates from `claude plugin details`.
 
 To spend less, use a longer heartbeat or fewer check-ins.
