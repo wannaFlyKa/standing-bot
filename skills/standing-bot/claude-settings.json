@@ -15,7 +15,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "case \"$T3CODE_THREAD_ID\" in ?*) grep -qxF \"Check-in thread: $T3CODE_THREAD_ID\" \"$CLAUDE_PROJECT_DIR/AGENTS.md\" || exit 0;; *) exit 0;; esac; echo 'Blocked: the check-in thread calls no MCP tool that sends or writes. Hand this to a worker only if the bot file allows this exact act.' >&2; exit 2"
+            "command": "case \"$T3CODE_THREAD_ID\" in ?*) grep -qxF \"Check-in thread: $T3CODE_THREAD_ID\" \"$CLAUDE_PROJECT_DIR/AGENTS.md\" || exit 0;; *) exit 0;; esac; echo 'Blocked: this is the check-in thread, and the name of this MCP tool has a send or write word. Follow \"Scheduled runs\" and the rules for workers.' >&2; exit 2"
           }
         ]
       }
