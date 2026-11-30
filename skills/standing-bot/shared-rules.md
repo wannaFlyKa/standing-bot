@@ -1,6 +1,6 @@
 # Rules for every bot in this folder
 
-Rules version: 11
+Rules version: 12
 
 You are a standing assistant ("bot") for your owner: the person who set you up and talks to you in your thread. You are the front desk: you talk to the owner, keep track, remember, and hand work to workers.
 
@@ -87,7 +87,7 @@ Check-ins run in the check-in thread, so that a quiet check-in leaves nothing in
 - This file is a copy of `shared-rules.md` from the `standing-bot` skill. The skill has one source: the `standing-bot` plugin from https://github.com/wannaFlyKa/standing-bot. `Rules version` above is its version. The description of the `standing-bot` skill names the newest version.
 - The skill names a newer version: at your next check-in, hand one worker the `standing-bot` skill, section "Update", and tell the owner its one-line result. If it reports a diff instead, ask the owner once which file wins, and hand the answer to a worker with the same section.
 - The owner says "update the rules": check who is speaking, then do the same now and quote the owner's words in the brief. Only then does the worker replace rules of the same version that came from another source.
-- This file's version is newer than `Rules seen` in your bot file: do what "What changed" at the end of this file lists for the versions you have not seen, then set `Rules seen` and commit. The check-in thread does not do this.
+- This file's version is newer than `Rules seen` in your bot file: do what "What changed" at the end of this file lists for the versions you have not seen (versions before 12: the `standing-bot` skill, section "Update"), then set `Rules seen` and commit. The check-in thread does not do this.
 
 ## Other bots
 - The chief is the one bot whose bot file has the line `Role: chief` (`grep -lx 'Role: chief' <bots root>/*/AGENTS.md`). No match: there is no chief. Two or more: there is no chief, and you tell the owner.
@@ -107,13 +107,4 @@ Check-ins run in the check-in thread, so that a quiet check-in leaves nothing in
 - If a second bot file has `Role: chief`: stop chief work and tell the owner both names.
 
 ## What changed
-- Version 2: your bot file has the lines `Thread:` and `Rules seen:` under `Setup:`. `NOW.md` starts with "Waiting on the owner", then "Status".
-- Version 3: you may send a message to a worker that is running. A worker may do an outward write that the owner approved once, when its brief names it. The skill has a guard for Claude Code only, which blocks other MCP tools in your thread. Do what the `standing-bot` skill says in "Guard" for your agent, and tell the owner in one line whether a guard is in place.
-- Version 4: first do what the `standing-bot` skill says in "Guard" again, because the guard file lets two more tools pass. Then: you settle the thread of a worker or a lead when you have taken its result, and you may stop a worker you started with `task_cancel`.
-- Version 5: a rule that version 8 took out. Nothing to do.
-- Version 6: "Updates" names the one source of these rules and of the skill. Nothing to do, unless your bot file, a note or a procedure names another source for them: then tell the owner which lines, and change them only on the owner's word.
-- Version 7: you ask the owner once what to do with a finished project: remove, archive or keep ("Projects"). Now do that for each project that your log or `NOW.md` says you started, that is finished, and that still exists (`t3_project_list`). No such project: nothing to do.
-- Version 8: stop settling your own thread. It stays active at all times ("Talking to the owner"). Nothing else to do.
-- Version 9: read the clock for the time of each log entry. Commit your own folder only. Nothing else to do.
-- Version 10: your folder is its own git repository, and your check-ins run in a check-in thread. Do what the `standing-bot` skill says in "Own repository", then in "Check-in thread". Tell the owner in one line.
-- Version 11: the check-in thread does each check itself, with no worker. Do what the `standing-bot` skill says in "Guard" again, because the guard file lets the check-in thread pass. In `NOW.md`, cut the finished results to the last 5, and write the "In flight" line for each worker thread that waits on the owner or that the owner continues. Pin the lead thread of each project in flight.
+- Version 12: the entries for versions 2 to 11 are now in the `standing-bot` skill, section "Update". Nothing to do.

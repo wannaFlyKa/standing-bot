@@ -1,6 +1,6 @@
 ---
 name: standing-bot
-description: Set up, change or create a standing bot that lives in a T3 Code thread with its memory in a folder. Use when a bot file says "Setup pending", or when asked to "set up the bot", "new bot", "change the bot's goal", "change the check-in", "pause", "remove the bot", or "/standing-bot". Rules version 11.
+description: Set up, change or create a standing bot that lives in a T3 Code thread with its memory in a folder. Use when a bot file says "Setup pending", or when asked to "set up the bot", "new bot", "change the bot's goal", "change the check-in", "pause", "remove the bot", or "/standing-bot". Rules version 12.
 ---
 
 # standing-bot
@@ -165,6 +165,21 @@ A worker runs this when a bot sees that the skill names a newer rules version th
 2. Copy the new file over it and commit only that file as `Shared rules version <new n>`, but only when both are true: the root file has no line `Local changes: yes`, and it is the same as in the last commit named `Shared rules version <n>`. Read both files again right before the copy.
 3. Otherwise change nothing. Report the diff in at most 20 lines, so the bot can ask the owner once which file wins. New file wins: copy and commit as in step 2. Old file stays: set its `Rules version` to the new number, add the line `Local changes: yes` under it, and commit. Then nobody asks again until the next version.
 4. Report in one line what changed, from "What changed" in the new file. Bots load the new rules at their next context reset.
+
+### What changed before version 12
+
+The shared rules keep only the entry of their own version. A bot whose `Rules seen` is below 11 does these first, for the versions it has not seen (shared rules, "Updates"):
+
+- Version 2: your bot file has the lines `Thread:` and `Rules seen:` under `Setup:`. `NOW.md` starts with "Waiting on the owner", then "Status".
+- Version 3: you may send a message to a worker that is running. A worker may do an outward write that the owner approved once, when its brief names it. The skill has a guard for Claude Code only, which blocks other MCP tools in your thread. Do what the `standing-bot` skill says in "Guard" for your agent, and tell the owner in one line whether a guard is in place.
+- Version 4: first do what the `standing-bot` skill says in "Guard" again, because the guard file lets two more tools pass. Then: you settle the thread of a worker or a lead when you have taken its result, and you may stop a worker you started with `task_cancel`.
+- Version 5: a rule that version 8 took out. Nothing to do.
+- Version 6: "Updates" names the one source of these rules and of the skill. Nothing to do, unless your bot file, a note or a procedure names another source for them: then tell the owner which lines, and change them only on the owner's word.
+- Version 7: you ask the owner once what to do with a finished project: remove, archive or keep ("Projects"). Now do that for each project that your log or `NOW.md` says you started, that is finished, and that still exists (`t3_project_list`). No such project: nothing to do.
+- Version 8: stop settling your own thread. It stays active at all times ("Talking to the owner"). Nothing else to do.
+- Version 9: read the clock for the time of each log entry. Commit your own folder only. Nothing else to do.
+- Version 10: your folder is its own git repository, and your check-ins run in a check-in thread. Do what the `standing-bot` skill says in "Own repository", then in "Check-in thread". Tell the owner in one line.
+- Version 11: the check-in thread does each check itself, with no worker. Do what the `standing-bot` skill says in "Guard" again, because the guard file lets the check-in thread pass. In `NOW.md`, cut the finished results to the last 5, and write the "In flight" line for each worker thread that waits on the owner or that the owner continues. Pin the lead thread of each project in flight.
 
 ## New bot
 

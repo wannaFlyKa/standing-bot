@@ -325,7 +325,7 @@ The check-in without a worker, the bot removal and the other rules of version 11
 
 ## Rules version
 
-The rules carry a version in two places that must match: the line `Rules version: 11` in `shared-rules.md`, and the words "Rules version 11." at the end of the skill description in `SKILL.md`. Bots compare the two to find updates. The description is YAML, so it must not hold a colon followed by a space.
+The rules carry a version in two places that must match: the line `Rules version: 12` in `shared-rules.md`, and the words "Rules version 12." at the end of the skill description in `SKILL.md`. Bots compare the two to find updates. The description is YAML, so it must not hold a colon followed by a space.
 
 ## License
 
