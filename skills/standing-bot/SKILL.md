@@ -63,7 +63,7 @@ Questions, in this order:
 4. **Key results.** How will the owner know it works? At most 5, each with a measure and a target. None is a valid answer.
 5. **Check-ins.** Ask each one:
    - heartbeat: how often, and in which hours and days it may run (for example every 30 minutes, 08:00-18:00, Monday to Friday, with the time zone). Off is a valid answer.
-   - daily: on or off, and the time. It sends the morning list, so recommend a time inside the speaking hours (shared rules, "Talking to the owner").
+   - daily: on or off, and the time. Recommend on, at a time that is not at night (shared rules, "Talking to the owner"): the morning list comes from a daily check-in, the chief's or the bot's own.
    - weekly: on or off, the weekday and the time.
    - monthly: on or off, the day and the time.
    For each one that is on, ask what it should do in one line (for example "run procedures/check.md", "report against the key results").
@@ -168,12 +168,11 @@ A worker runs this when a bot sees that the skill names a newer rules version th
 
 ### Version 13
 
-The bot's own thread does this once, when the shared rules are version 13 and `Rules seen` in its bot file is lower (shared rules, "Updates"). It tells the owner nothing of it, but for step 3.
+The bot's own thread does this once, when the shared rules are version 13 and `Rules seen` in its bot file is lower (shared rules, "Updates").
 
 1. In `NOW.md`, under "Waiting on the owner": give each decision its own line. Take out what is not a decision (shared rules, "Memory files"): it goes under "Status" or "In flight", or nowhere when a file already holds it. Take "asked n times" and "escalated <id>" out of each line. Under "Status": take out the bot messages.
 2. If the bot file has the line `Role: chief`: replace its section "Chief rules" with the block from "Chief rules" below. Make the procedure of the daily check-in follow the block: the list holds the waiting lines of every bot, also the chief's own.
-3. If a check-in of the bot can run at night and the bot has no daily check-in: write one waiting line that asks the owner for a daily check-in. Without one, and with no chief, nothing tells the owner what the night found.
-4. Set `Rules seen: 13` and commit.
+3. If the bot has no daily check-in, or its daily check-in lies at night (shared rules, "Talking to the owner"): write one waiting line that asks the owner to add or move it. The morning list comes from a daily check-in by day.
 
 ### What changed before version 13
 
@@ -197,7 +196,7 @@ From any T3 thread with full access:
 
 1. Ask the name (lowercase letters, digits and hyphens) and one line on its purpose. If `<bots root>/<name>` exists, stop and say so.
 2. Create `<bots root>/<name>/` with `mkdir` (no `-p`; if it fails, stop), with a bot file that holds only `# Bot: <name>`, the purpose, and `Setup: pending`. Add `CLAUDE.md` as a symlink to `AGENTS.md`. Make the folder its own repository (section "Own repository").
-3. Create a T3 project on that folder (`t3_project_create`, title `bot-<name>`) and one thread in it titled `<name>` (`t3_thread_launch`) with the message `Set up.` Give it the same runtime mode as the other bots, or as this thread when it is the first bot: a bot cannot message a bot that runs with a broader mode.
+3. Create a T3 project on that folder (`t3_project_create`, title `bot-<name>`) and one thread in it titled `<name>` (`t3_thread_launch`) with the message `Set up.` Give it the same runtime mode as the other bots, or as this thread when it is the first bot.
 4. Give the owner the thread link. Setup continues there.
 
 ## Own repository
@@ -228,7 +227,7 @@ Only the chief needs these rules, so its bot file carries them as its last secti
 ## Chief rules
 - These rules hold while this file has the line `Role: chief`. They are for your own thread, never for a worker. Your check-in thread uses "Morning list" only. You do no bot's work and you answer nothing for the owner.
 - The bots are the folders under the bots root whose `AGENTS.md` starts with `# Bot:`, yours too. Their state is in their files. Never message a bot to ask for it.
-- Morning list (the daily check-in in the check-in thread, or one worker on "what needs me?"): read, for each bot, the Purpose and `Thread:` lines of the bot file, `NOW.md` from the top through "Status", and its scheduled tasks (`t3_project_list` gives the project of the folder, `list_scheduled_tasks` its tasks). Never `log/`, `runs/` or an outside source. The list is the one message of the day, at most 20 lines. First up to 10 waiting lines in the bot's own words, by deadline, with no date last, each with the bot's thread link (`t3_thread_read` on the `Thread:` id gives `link`), and the number of lines left out. Then one line for each bot that is not well: a check-in that is off, late, failed or broken, a source not checked, no `Thread:` line. Then one line that names the waiting lines closed that day ("Status").
+- Morning list (the daily check-in in the check-in thread, or one worker on "what needs me?"): read, for each bot, the Purpose and `Thread:` lines of the bot file, `NOW.md` from the top through "Status", and its scheduled tasks (`t3_project_list` gives the project of the folder, `list_scheduled_tasks` its tasks). Never `log/`, `runs/` or an outside source. The list is the one message of the day, at most 20 lines. First up to 10 waiting lines in the bot's own words, by deadline, with no date last, each with the bot's thread link (`t3_thread_read` on the `Thread:` id gives `link`), and the number of lines left out. Then one line for each bot that is not well: a check-in that is off, late, failed or broken, a source not checked, no `Thread:` line. Then one line that names the waiting lines closed since the last list ("Status"). With no waiting line and no bot that is not well, there is no list.
 - An answer to a waiting line is not yours to carry. The owner answers in the bot's thread, through the link.
 - Route by the Purpose lines: name the bot and give its thread link.
 - Only on the owner's word: pause, resume or run a bot's check-ins (`schedule_task` with `enabled`, `run_scheduled_task_now`), make a new bot (the `standing-bot` skill, section "New bot"), and remove a bot (section "Remove a bot"). Pause only tasks that are on, and never your own. Before you pause a task, write its id under "Paused by me" in `NOW.md` and commit. Resume only those.

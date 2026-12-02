@@ -121,17 +121,17 @@ After that, talk to the bot in its thread.
 | `new bot`, in any thread with full access | Makes another bot. |
 | "remove the bot <name>", typed in a thread with full access outside that bot's project, such as the chief's | A worker deletes the bot's scheduled tasks, its T3 Code project with every thread, its folder and its line in the root's `.gitignore`. It reports the open state that was dropped and the projects of the bot that stay. It cannot be undone. A bot cannot remove itself. |
 
-A check-in runs in the bot's check-in thread, which has the title `<bot> check-ins`. That thread does the check itself and starts no worker. It writes what it finds into the bot's files: one waiting line for each decision that only you can make, and no waiting line for a notice or a status. It ends with `quiet`, and with `off hours` outside its hours. It leaves nothing in the bot's own thread. By default, a reset task starts a fresh session in the bot's own thread once a day, and leaves the one word `reset` there.
+A check-in runs in the bot's check-in thread, which has the title `<bot> check-ins`. That thread does the check itself and starts no worker. It writes what it finds into the bot's files: one waiting line for each decision that only you can make, and no waiting line for a notice or a status. It ends with `quiet`, and with `off hours` outside its hours. A quiet check-in leaves nothing in the bot's own thread. By default, a reset task starts a fresh session in the bot's own thread once a day, and leaves the one word `reset` there.
 
-At night a bot writes and does not speak. Night is the time outside 08:00-22:00 in the time zone of the bot's Check-ins table. To set other hours, tell the bot, and it adds the line `Speaks: <hours> <time zone>` to its bot file. At night a check-in sends nothing to the bot's thread. A worker's result that reaches the bot's thread at night is written to the files, and the reply is the one word `quiet`. By day, a heartbeat, a weekly or a monthly check-in tells you at once of a new decision or of a break.
+At night a bot writes and does not speak. Night is the time outside 08:00-22:00 in the time zone of the bot's Check-ins table. It is your time zone, the one in which the table gives the times. To set other hours, tell the bot, and it adds the line `Speaks: <hours> <time zone>` to its bot file. At night a check-in sends nothing to the bot's thread, also not the daily one, so keep the daily check-in inside the hours. A worker's result that reaches the bot's thread at night is written to the files, and the reply is the one word `quiet`. By day, a heartbeat, a weekly or a monthly check-in tells you at once of a new decision or of a break.
 
 You get one list a day. The chief's daily check-in sends it: what waits on you across all bots, by deadline, each line with the bot's pick and the link to the bot's thread. You answer in that bot's thread. The daily check-in of every other bot stays quiet. With no chief, or when the chief's daily check-in is off, each bot's daily check-in sends the list for its own bot.
 
-Before the list, each bot's daily check-in reads the source of each waiting line: git, a ticket, a change request. When the source shows that the thing is done, the bot closes the line. Its log then holds `CLOSED`, the line word for word, what was read and what it showed, and the list names what was closed that day. If a close was wrong, say so in the bot's thread, and the bot puts the line back from the log.
+Before the list, each bot's daily check-in reads the source of each waiting line: git, a ticket, a change request. When the source shows that the thing is done, the bot closes the line. Its log then holds `CLOSED`, the line word for word, what was read and what it showed. The next list names what was closed. If a close was wrong, say so in the bot's thread. The bot puts the line back from the log, and closes it again only on your answer. A list goes out only when a decision waits or something is broken.
 
 The bot's own thread stays active at all times. The bot never settles, archives or snoozes it. What it settles is the thread of a worker and the lead thread of a project, when it has taken the result. It pins the lead thread until then. The check-in thread snoozes itself at each run, and the next run wakes it.
 
-When a project is done and its change is merged or pushed, or you said that the project is over, the bot asks you once what to do with it: remove, archive or keep. It does not ask again by itself. It never removes or archives a project without your answer for that project, and for a removal you must type the answer in the bot's thread.
+When a project is done and its change is merged or pushed, or you said that the project is over, the bot asks you once what to do with it: remove, archive or keep. After that only the morning list repeats the question. It never removes or archives a project without your answer for that project, and for a removal you must type the answer in the bot's thread.
 
 ## The chief
 
@@ -140,7 +140,7 @@ One bot can be the chief. Its bot file has the line `Role: chief` and the sectio
 The chief:
 
 - reads the top of every bot's `NOW.md` and its scheduled tasks: its check-in thread at the daily check-in, one worker when you ask
-- sends the morning list at its daily check-in, and gives the same list when you ask "what needs me?": up to 10 waiting lines by deadline, each with the bot's pick and thread link, then one line for each bot that is not well, then the lines that were closed that day
+- sends the morning list at its daily check-in, and gives the same list when you ask "what needs me?": up to 10 waiting lines by deadline, each with the bot's pick and thread link, then one line for each bot that is not well, then the lines that were closed since the last list
 - names the right bot for a request and gives you its thread link
 - pauses, resumes or runs a bot's check-ins, makes a new bot, and removes a bot through one worker, only on your word. For a removal you must type it
 
@@ -172,7 +172,6 @@ An approval counts once, for the act named in the same message.
 - At most 5 key results.
 - The bot asks you before it starts a third project while two are in flight.
 - Bots send each other no message. The chief reads the files of the other bots.
-- A bot cannot message a bot that runs with a broader runtime mode.
 - Each bot folder is a local git repository, and so is the bots root. The rules say never push them and never add a remote.
 - A monthly check-in is a daily task that ends at once on every other day.
 
@@ -197,11 +196,13 @@ With Claude Code as the agent, setup copies `claude-settings.json` to `<bot fold
 - A check-in that cannot start reaches nobody through the bot. Only the chief's morning list names a bot whose check-in is off, late or failed.
 - T3 Code 0.1.9 marks a thread's row as unread when a run ends there, whatever the reply says, and no tool lets an agent clear the mark. So a turn in the bot's own thread at night still shows in the sidebar in the morning. A check-in at night starts no such turn. A worker's result does. Desktop notifications and sounds are settings of the T3 Code app, off by default, and the rules cannot switch them off.
 - At night the bot's own thread gets no message from its check-in thread, so it starts no worker for what a check found. That work waits for the day.
-- The morning list comes from a daily check-in. A bot with no daily check-in, in a bots root where no chief has one, has nobody who tells you what its night found. Its files hold it until you ask.
+- The morning list comes from a daily check-in by day. A bot with no daily check-in, or with one at night, in a bots root where no chief has one, has nobody who tells you what its night found. Its files hold it until you ask.
+- With no chief, or with the chief's daily check-in off, you get one list from each bot, not one list.
+- The chief reads the files of the bots, not their sources. A thing that you do after a bot's daily check-in and before the chief's can still be on the list.
 - A waiting line that names no source that can be read closes only on your answer.
 - A worker thread has no row in the T3 Code sidebar, and the app's search does not find it. The way to it is its link, which the bot keeps under "In flight" while the thread still matters.
 - When a check runs past its next start, T3 Code 0.1.9 queues each start. The queued runs then do the check again, one after the other.
-- Nothing locks `NOW.md` and the log. The bot's thread and the check-in thread can write them at the same moment.
+- Nothing locks `NOW.md` and the log. The bot's thread and the check-in thread can write them at the same moment, and both now write waiting lines.
 - Codex loads `AGENTS.md` only inside the bot folder's repository. A bot on Codex needs the line from "Other coding agents" in its bot file, to read the shared rules.
 - There is no guard for other agents. Codex CLI 0.171.0 has a hook that can block a tool call by name. In T3 Code 0.1.9 the hook does not get `T3CODE_THREAD_ID`, so it could not tell the bot from a worker. Both were read in the code, not run. Kiro CLI documents such a hook too. Kiro CLI was not installed, and nothing was run.
 - The guard does not limit a worker, also not one that the check-in thread starts. A worker reads outside text, such as tickets, mail and web pages, and it can use every tool of the agent, including one that sends a message.
