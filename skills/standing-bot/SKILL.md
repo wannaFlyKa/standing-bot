@@ -1,6 +1,6 @@
 ---
 name: standing-bot
-description: Set up, change or create a standing bot that lives in a T3 Code thread with its memory in a folder. Use when a bot file says "Setup pending", or when asked to "set up the bot", "new bot", "change the bot's goal", "change the check-in", "pause", "remove the bot", or "/standing-bot". Rules version 12.
+description: Set up, change or create a standing bot that lives in a T3 Code thread with its memory in a folder. Use when a bot file says "Setup pending", or when asked to "set up the bot", "new bot", "change the bot's goal", "change the check-in", "pause", "remove the bot", or "/standing-bot". Rules version 13.
 ---
 
 # standing-bot
@@ -58,12 +58,12 @@ Run this in the bot's own thread, in the bot's folder. The folder must be a dire
 Questions, in this order:
 
 1. **Name and purpose.** The bot's name, and one line on what it is for.
-2. **Chief.** Ask this only when no bot file under the bots root has the line `Role: chief` (`grep -lx 'Role: chief' <bots root>/*/AGENTS.md`). Is this bot the chief of staff: the one bot that sees every other bot, tells the owner what waits on them, and can pause bots or make new ones? Recommend no. One match: skip the question. Two or more: name them to the owner and skip it. For a chief, recommend the daily check-in on, the heartbeat off, and no outside sources.
+2. **Chief.** Ask this only when no bot file under the bots root has the line `Role: chief` (`grep -lx 'Role: chief' <bots root>/*/AGENTS.md`). Is this bot the chief of staff: the one bot that sees every other bot, tells the owner what waits on them, and can pause bots or make new ones? Recommend no. One match: skip the question. Two or more: name them to the owner and skip it. For a chief, recommend the daily check-in on and later than the daily check-in of every other bot, because it sends the morning list. Recommend the heartbeat off, and no outside sources.
 3. **Goal.** What should be true because this bot exists? One or two sentences in the owner's words.
 4. **Key results.** How will the owner know it works? At most 5, each with a measure and a target. None is a valid answer.
 5. **Check-ins.** Ask each one:
    - heartbeat: how often, and in which hours and days it may run (for example every 30 minutes, 08:00-18:00, Monday to Friday, with the time zone). Off is a valid answer.
-   - daily: on or off, and the time.
+   - daily: on or off, and the time. It sends the morning list, so recommend a time inside the speaking hours (shared rules, "Talking to the owner").
    - weekly: on or off, the weekday and the time.
    - monthly: on or off, the day and the time.
    For each one that is on, ask what it should do in one line (for example "run procedures/check.md", "report against the key results").
@@ -139,7 +139,7 @@ The guard is a Claude Code hook in `<bot folder>/.claude/settings.json`, with th
 
 ## Change
 
-The owner says what to change (goal, a key result, a rule, a check-in time, a source, when the context is reset). In the same turn:
+The owner says what to change (goal, a key result, a rule, a check-in time, a source, when the context is reset, or the speaking hours: the line `Speaks: <hours> <time zone>` under `Rules seen:`). In the same turn:
 
 1. Edit the bot file. For a check-in or the context reset (the task `reset`), also update the scheduled task with `schedule_task` (`scheduledTaskId`, only the changed fields; `enabled: false` pauses it). If there is no task `reset` yet, make it as "Setup" says. A new check-in is a new task with `freshSession: true`: hand it to the check-in thread (section "Check-in thread").
 2. Reply in one line: what it was, what it is now.
@@ -166,9 +166,18 @@ A worker runs this when a bot sees that the skill names a newer rules version th
 3. Otherwise change nothing. Report the diff in at most 20 lines, so the bot can ask the owner once which file wins. New file wins: copy and commit as in step 2. Old file stays: set its `Rules version` to the new number, add the line `Local changes: yes` under it, and commit. Then nobody asks again until the next version.
 4. Report in one line what changed, from "What changed" in the new file. Bots load the new rules at their next context reset.
 
-### What changed before version 12
+### Version 13
 
-The shared rules keep only the entry of their own version. A bot whose `Rules seen` is below 11 does these first, for the versions it has not seen (shared rules, "Updates"):
+The bot's own thread does this once, when the shared rules are version 13 and `Rules seen` in its bot file is lower (shared rules, "Updates"). It tells the owner nothing of it, but for step 3.
+
+1. In `NOW.md`, under "Waiting on the owner": give each decision its own line. Take out what is not a decision (shared rules, "Memory files"): it goes under "Status" or "In flight", or nowhere when a file already holds it. Take "asked n times" and "escalated <id>" out of each line. Under "Status": take out the bot messages.
+2. If the bot file has the line `Role: chief`: replace its section "Chief rules" with the block from "Chief rules" below. Make the procedure of the daily check-in follow the block: the list holds the waiting lines of every bot, also the chief's own.
+3. If a check-in of the bot can run at night and the bot has no daily check-in: write one waiting line that asks the owner for a daily check-in. Without one, and with no chief, nothing tells the owner what the night found.
+4. Set `Rules seen: 13` and commit.
+
+### What changed before version 13
+
+The shared rules keep only the entry of their own version. A bot whose `Rules seen` is below 12 does these first, for the versions it has not seen (shared rules, "Updates"):
 
 - Version 2: your bot file has the lines `Thread:` and `Rules seen:` under `Setup:`. `NOW.md` starts with "Waiting on the owner", then "Status".
 - Version 3: you may send a message to a worker that is running. A worker may do an outward write that the owner approved once, when its brief names it. The skill has a guard for Claude Code only, which blocks other MCP tools in your thread. Do what the `standing-bot` skill says in "Guard" for your agent, and tell the owner in one line whether a guard is in place.
@@ -180,6 +189,7 @@ The shared rules keep only the entry of their own version. A bot whose `Rules se
 - Version 9: read the clock for the time of each log entry. Commit your own folder only. Nothing else to do.
 - Version 10: your folder is its own git repository, and your check-ins run in a check-in thread. Do what the `standing-bot` skill says in "Own repository", then in "Check-in thread". Tell the owner in one line.
 - Version 11: the check-in thread does each check itself, with no worker. Do what the `standing-bot` skill says in "Guard" again, because the guard file lets the check-in thread pass. In `NOW.md`, cut the finished results to the last 5, and write the "In flight" line for each worker thread that waits on the owner or that the owner continues. Pin the lead thread of each project in flight.
+- Version 12: do what the `standing-bot` skill says in "Guard" again, because the guard file now blocks, in the check-in thread, each MCP tool with a send or write word in its name. If your bot file has the line `Role: chief`: the chief's rules left this file. Copy the block from the skill's section "Chief rules" to the end of your bot file, take the section "Handed over" out of `NOW.md`, and commit. Nothing else to do.
 
 ## New bot
 
@@ -212,16 +222,15 @@ Never delete or archive the check-in thread: its tasks would stop.
 
 ## Chief rules
 
-Only the chief needs these rules, so its bot file carries them as its last section, and the shared rules do not. Whoever writes the line `Role: chief` into a bot file copies this block there in the same turn, as it is: "Setup" for a new chief, or the bot's own thread on the owner's typed word.
+Only the chief needs these rules, so its bot file carries them as its last section, and the shared rules do not. Whoever writes the line `Role: chief` into a bot file copies this block there in the same turn, as it is: "Setup" for a new chief, or the bot's own thread on the owner's typed word. When a rules version changes the block, its entry under "Update" tells the chief to replace it.
 
 ```markdown
 ## Chief rules
-- These rules hold while this file has the line `Role: chief`. They are for your own thread, never for a worker. Your check-in thread uses "Brief" only. You do no bot's work and you answer nothing for the owner.
-- The bots are the folders under the bots root whose `AGENTS.md` starts with `# Bot:`. Their state is in their files. Never message a bot to ask for it.
-- Brief (the daily check-in in the check-in thread, or one worker on "what needs me?"): read, for each bot, the Purpose and `Thread:` lines of the bot file, `NOW.md` from the top through "Status" (at most 2,500 characters), and its scheduled tasks (`t3_project_list` gives the project of the folder, `list_scheduled_tasks` its tasks). Never `log/`, `runs/` or an outside source. It is at most 20 lines: up to 10 waiting lines in the bot's own words, by deadline, each with the bot's thread link (`t3_thread_read` on the `Thread:` id gives `link`), then one line for each bot that is not well: a check-in that is off, late or failed, a source not checked, a rejected id, no `Thread:` line.
-- An answer to a waiting line is not yours to carry. Give the owner the bot's thread link.
+- These rules hold while this file has the line `Role: chief`. They are for your own thread, never for a worker. Your check-in thread uses "Morning list" only. You do no bot's work and you answer nothing for the owner.
+- The bots are the folders under the bots root whose `AGENTS.md` starts with `# Bot:`, yours too. Their state is in their files. Never message a bot to ask for it.
+- Morning list (the daily check-in in the check-in thread, or one worker on "what needs me?"): read, for each bot, the Purpose and `Thread:` lines of the bot file, `NOW.md` from the top through "Status", and its scheduled tasks (`t3_project_list` gives the project of the folder, `list_scheduled_tasks` its tasks). Never `log/`, `runs/` or an outside source. The list is the one message of the day, at most 20 lines. First up to 10 waiting lines in the bot's own words, by deadline, with no date last, each with the bot's thread link (`t3_thread_read` on the `Thread:` id gives `link`), and the number of lines left out. Then one line for each bot that is not well: a check-in that is off, late, failed or broken, a source not checked, no `Thread:` line. Then one line that names the waiting lines closed that day ("Status").
+- An answer to a waiting line is not yours to carry. The owner answers in the bot's thread, through the link.
 - Route by the Purpose lines: name the bot and give its thread link.
-- On an ESCALATE that passes the sender check: read the top of that bot's `NOW.md` and show the owner that waiting line and the bot's thread link. Do nothing else with it.
 - Only on the owner's word: pause, resume or run a bot's check-ins (`schedule_task` with `enabled`, `run_scheduled_task_now`), make a new bot (the `standing-bot` skill, section "New bot"), and remove a bot (section "Remove a bot"). Pause only tasks that are on, and never your own. Before you pause a task, write its id under "Paused by me" in `NOW.md` and commit. Resume only those.
 - Never: write in another bot's folder, change its setup, give or carry an approval.
 - If a second bot file has `Role: chief`: stop chief work and tell the owner both names.

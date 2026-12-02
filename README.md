@@ -32,7 +32,7 @@ All bots sit under one bots root. The file `AGENTS.md` in the root is a copy of 
 
 The bot is a front desk. It talks to you, keeps track and remembers. It does not do the work. Each task goes to a worker thread, and the bot reads the result. Only a check-in is done by the check-in thread itself. Once the result is logged, it settles the worker's thread. The chat is not the memory. What matters goes into a file, and the thread can be reset at any time.
 
-One optional chief bot sees the other bots and tells you what waits on you.
+One optional chief bot sees the other bots and sends you one list a day of what waits on you.
 
 The whole behaviour is two Markdown files and one settings file. There is no other code.
 
@@ -121,7 +121,13 @@ After that, talk to the bot in its thread.
 | `new bot`, in any thread with full access | Makes another bot. |
 | "remove the bot <name>", typed in a thread with full access outside that bot's project, such as the chief's | A worker deletes the bot's scheduled tasks, its T3 Code project with every thread, its folder and its line in the root's `.gitignore`. It reports the open state that was dropped and the projects of the bot that stay. It cannot be undone. A bot cannot remove itself. |
 
-A check-in runs in the bot's check-in thread, which has the title `<bot> check-ins`. That thread does the check itself and starts no worker. It ends with `quiet` when nothing needs you, and with `off hours` outside its hours. It leaves nothing in the bot's own thread. The bot speaks up in its own thread only when a check or a worker's result asks something of you, or when a check-in is broken. By default, a reset task starts a fresh session in the bot's own thread once a day, and leaves the one word `reset` there.
+A check-in runs in the bot's check-in thread, which has the title `<bot> check-ins`. That thread does the check itself and starts no worker. It writes what it finds into the bot's files: one waiting line for each decision that only you can make, and no waiting line for a notice or a status. It ends with `quiet`, and with `off hours` outside its hours. It leaves nothing in the bot's own thread. By default, a reset task starts a fresh session in the bot's own thread once a day, and leaves the one word `reset` there.
+
+At night a bot writes and does not speak. Night is the time outside 08:00-22:00 in the time zone of the bot's Check-ins table. To set other hours, tell the bot, and it adds the line `Speaks: <hours> <time zone>` to its bot file. At night a check-in sends nothing to the bot's thread. A worker's result that reaches the bot's thread at night is written to the files, and the reply is the one word `quiet`. By day, a heartbeat, a weekly or a monthly check-in tells you at once of a new decision or of a break.
+
+You get one list a day. The chief's daily check-in sends it: what waits on you across all bots, by deadline, each line with the bot's pick and the link to the bot's thread. You answer in that bot's thread. The daily check-in of every other bot stays quiet. With no chief, or when the chief's daily check-in is off, each bot's daily check-in sends the list for its own bot.
+
+Before the list, each bot's daily check-in reads the source of each waiting line: git, a ticket, a change request. When the source shows that the thing is done, the bot closes the line. Its log then holds `CLOSED`, the line word for word, what was read and what it showed, and the list names what was closed that day. If a close was wrong, say so in the bot's thread, and the bot puts the line back from the log.
 
 The bot's own thread stays active at all times. The bot never settles, archives or snoozes it. What it settles is the thread of a worker and the lead thread of a project, when it has taken the result. It pins the lead thread until then. The check-in thread snoozes itself at each run, and the next run wakes it.
 
@@ -134,9 +140,8 @@ One bot can be the chief. Its bot file has the line `Role: chief` and the sectio
 The chief:
 
 - reads the top of every bot's `NOW.md` and its scheduled tasks: its check-in thread at the daily check-in, one worker when you ask
-- tells you what waits on you, at its daily check-in or when you ask "what needs me?": up to 10 lines, each with the bot's thread link, then one line for each bot that is not well
+- sends the morning list at its daily check-in, and gives the same list when you ask "what needs me?": up to 10 waiting lines by deadline, each with the bot's pick and thread link, then one line for each bot that is not well, then the lines that were closed that day
 - names the right bot for a request and gives you its thread link
-- shows you a question that a bot escalated. A bot escalates once, when it has asked you 3 times and the answer is due within 24 hours
 - pauses, resumes or runs a bot's check-ins, makes a new bot, and removes a bot through one worker, only on your word. For a removal you must type it
 
 The chief never writes in another bot's folder, changes its setup, or gives or carries an approval. It does no bot's work.
@@ -151,7 +156,7 @@ The owner is the person the bot works for: the one who set it up and talks to it
 |---|---|
 | Typed in the bot's thread (`createdBy: user`) | The owner, for everything. |
 | Sent through MCP from outside any T3 thread (`createdBy: agent`, `creationSource: mcp`, no `senderThreadId`), for example your own agent session in a terminal | The owner, except for four acts. |
-| Sent by another T3 thread (it has a `senderThreadId`) | Not the owner. It can bring a worker's result, a bot message or a message from the bot's check-in thread, nothing more. |
+| Sent by another T3 thread (it has a `senderThreadId`) | Not the owner. It can bring a worker's result or a message from the bot's check-in thread, nothing more. |
 | A scheduled run (`messageId` starts with `scheduled-task-message:`) | Not the owner. It can start the check-in or the reset it names, nothing more. |
 
 The four acts an outside session cannot do: approve an outward write, widen what the bot may do, make a bot the chief, and anything that cannot be undone. The bot answers `Type it here: <the act>`, and you type it in the bot's thread.
@@ -166,7 +171,7 @@ An approval counts once, for the act named in the same message.
 - `NOW.md` holds at most 4,000 characters and pointers to the last 5 finished worker results. A worker's result holds at most 20 lines.
 - At most 5 key results.
 - The bot asks you before it starts a third project while two are in flight.
-- Bots send each other one kind of message only: ESCALATE from a bot to the chief. It is not answered by message.
+- Bots send each other no message. The chief reads the files of the other bots.
 - A bot cannot message a bot that runs with a broader runtime mode.
 - Each bot folder is a local git repository, and so is the bots root. The rules say never push them and never add a remote.
 - A monthly check-in is a daily task that ends at once on every other day.
@@ -175,7 +180,7 @@ An approval counts once, for the act named in the same message.
 
 With Claude Code as the agent, setup copies `claude-settings.json` to `<bot folder>/.claude/settings.json`. It is a `PreToolUse` hook, and it holds an allow list.
 
-- In the bot's thread it blocks every MCP tool except the twelve T3 Code tools in the first tool list under "What you need" and `orchestrator_capabilities`, which T3 Code asks a thread to call before it starts a worker. The bot can start a worker, stop it, send a message to a worker that is running, send a bot message, read a thread, settle a thread, schedule tasks, and start a project. Any other MCP tool call must go to a worker.
+- In the bot's thread it blocks every MCP tool except the twelve T3 Code tools in the first tool list under "What you need" and `orchestrator_capabilities`, which T3 Code asks a thread to call before it starts a worker. The bot can start a worker, stop it, send a message to a worker that is running, read a thread, settle a thread, schedule tasks, and start a project. Any other MCP tool call must go to a worker.
 - A worker is not blocked. The hook lets a call pass when `T3CODE_THREAD_ID` starts with `thread:delegated-task:`.
 - The check-in thread is the thread whose `T3CODE_THREAD_ID` is on the `Check-in thread:` line of the bot file. There the hook blocks only an MCP tool whose name has one of these words: `send`, `write`, `post`, `reply`, `forward`, `create`, `update`, `delete`, `remove`, `add`, `edit`, `draft`, `upload`, `publish`, `submit`, `schedule`, `move`, `rename`, `set`. Two T3 Code tools pass anyway, because the check-in thread needs them: `t3_thread_send`, to tell the bot's thread, and `schedule_task`, to take the check-ins. Every other tool passes, so the check-in thread can read its sources, read a thread, snooze itself and start a worker.
 - A visitor thread in the bot's folder gets the same block as the bot. A Claude Code session outside T3 Code should get the block in that folder too. That case was not run.
@@ -189,7 +194,11 @@ With Claude Code as the agent, setup copies `claude-settings.json` to `<bot fold
 - The guard limits MCP tools only. It does not limit the shell or the agent's built-in tools, such as web fetch and MCP resource reads. The bot's thread can still run any command, so it can still do work itself, reach a service through a command-line tool, or edit the guard file.
 - In the check-in thread the guard reads only the name of a tool. A tool that sends or writes under a name with none of the words passes. A tool that only reads under a name with one of the words is blocked, and then the check goes to a worker.
 - The guard allows a tool, not one use of it. In the check-in thread, `t3_thread_send` can reach any thread, not only the bot's. `t3_thread_organize` is there to settle the thread of a worker or a lead, but it can also settle the bot's own thread, and archive, snooze or pin a thread. Only the rules keep the bot's own thread active.
-- A check-in that cannot start reaches nobody through the bot. Only the chief's brief names a bot whose check-in is off, late or failed.
+- A check-in that cannot start reaches nobody through the bot. Only the chief's morning list names a bot whose check-in is off, late or failed.
+- T3 Code 0.1.9 marks a thread's row as unread when a run ends there, whatever the reply says, and no tool lets an agent clear the mark. So a turn in the bot's own thread at night still shows in the sidebar in the morning. A check-in at night starts no such turn. A worker's result does. Desktop notifications and sounds are settings of the T3 Code app, off by default, and the rules cannot switch them off.
+- At night the bot's own thread gets no message from its check-in thread, so it starts no worker for what a check found. That work waits for the day.
+- The morning list comes from a daily check-in. A bot with no daily check-in, in a bots root where no chief has one, has nobody who tells you what its night found. Its files hold it until you ask.
+- A waiting line that names no source that can be read closes only on your answer.
 - A worker thread has no row in the T3 Code sidebar, and the app's search does not find it. The way to it is its link, which the bot keeps under "In flight" while the thread still matters.
 - When a check runs past its next start, T3 Code 0.1.9 queues each start. The queued runs then do the check again, one after the other.
 - Nothing locks `NOW.md` and the log. The bot's thread and the check-in thread can write them at the same moment.
@@ -204,7 +213,7 @@ With Claude Code as the agent, setup copies `claude-settings.json` to `<bot fold
 
 No usage was measured. What drives it:
 
-- Each check-in is one run of the check-in thread. A check-in that needs you adds one turn in the bot's thread.
+- Each check-in is one run of the check-in thread. A check-in that speaks adds one turn in the bot's thread. The daily check-in also reads the source of each waiting line.
 - A heartbeat is an interval task, so it also fires outside its hours. Then the check-in thread only answers `off hours`, which is still a short turn.
 - By default, the bot's own thread keeps its chat until a daily reset, which is one short turn in that thread.
 - Every bot session loads the shared rules (about 16,600 characters), the bot file and `NOW.md`. The chief also loads its own rules, about 2,000 characters in its bot file.
@@ -335,7 +344,7 @@ The shorter shared rules, the chief's rules in its own bot file and the guard fo
 
 ## Rules version
 
-The rules carry a version in two places that must match: the line `Rules version: 12` in `shared-rules.md`, and the words "Rules version 12." at the end of the skill description in `SKILL.md`. Bots compare the two to find updates. The description is YAML, so it must not hold a colon followed by a space.
+The rules carry a version in two places that must match: the line `Rules version: 13` in `shared-rules.md`, and the words "Rules version 13." at the end of the skill description in `SKILL.md`. Bots compare the two to find updates. The description is YAML, so it must not hold a colon followed by a space.
 
 ## License
 
