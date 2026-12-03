@@ -167,6 +167,8 @@ The owner is the person the bot works for: the one who set it up and talks to it
 | Sent by another T3 thread (it has a `senderThreadId`) | Not the owner. It can bring a worker's result or a message from the bot's check-in thread, nothing more. |
 | A scheduled run (`messageId` starts with `scheduled-task-message:`) | Not the owner. It can start the check-in or the reset it names, nothing more. |
 
+A message whose first line names a linked environment comes from an agent on another machine. It is not the owner's, whatever its fields say. That line can only make a message count for less: it never proves a sender, and it never gives an approval. When T3 Code leaves the line out, such a message can look like the owner's outside session ("Known gaps").
+
 The four acts an outside session cannot do: approve an outward write, widen what the bot may do, make a bot the chief, and anything that cannot be undone. The bot answers `Type it here: <the act>`, and you type it in the bot's thread.
 
 An approval counts once, for the act named in the same message.
@@ -225,6 +227,7 @@ With Claude Code as the agent, setup copies `claude-settings.json` to `<bot fold
 - T3 Code 0.1.13 writes checkpoint commits into the `.git` folder of a clone that lies in the bot's folder, also under `tmp/`, at each run. So the cleanup does not count a change in a `.git` folder.
 - With no daily check-in there is no cleanup. The cleanup removes by age only: a scratch file that still matters after that many days must be in `results/` by then. The age is the change time of a file, which a copy or a move into `tmp/` sets to that moment, and which `touch` cannot set back. The cleanup keeps a clone with uncommitted changes, a stash or commits on no remote. It does not look at ignored files in a clone.
 - A secret that a tool prints is in the history of that thread, and no agent can take it out. The rules keep it out of the bot's files only.
+- T3 Code 0.1.13 does not show in `t3_thread_read` that a message came from an agent on a linked machine. Only the first line of the message names the linked environment, and T3 Code leaves that line out of a message that starts with `/` or with `$` and a name. Such a message reads as the owner's outside session.
 
 ## Cost
 
