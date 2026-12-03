@@ -1,6 +1,6 @@
 ---
 name: standing-bot
-description: Set up, change or create a standing bot that lives in a T3 Code thread with its memory in a folder. Use when a bot file says "Setup pending", or when asked to "set up the bot", "new bot", "change the bot's goal", "change the check-in", "pause", "remove the bot", or "/standing-bot". Rules version 13.
+description: Set up, change or create a standing bot that lives in a T3 Code thread with its memory in a folder. Use when a bot file says "Setup pending", or when asked to "set up the bot", "new bot", "change the bot's goal", "change the check-in", "pause", "remove the bot", or "/standing-bot". Rules version 14.
 ---
 
 # standing-bot
@@ -168,7 +168,7 @@ A worker runs this when a bot sees that the skill names a newer rules version th
 
 ### Version 13
 
-The bot's own thread does this once, when the shared rules are version 13 and `Rules seen` in its bot file is lower (shared rules, "Updates").
+The bot's own thread does this once, when the shared rules are version 13 or newer and `Rules seen` in its bot file is below 13 (shared rules, "Updates").
 
 1. In `NOW.md`, under "Waiting on the owner": give each decision its own line. Take out what is not a decision (shared rules, "Memory files"): it goes under "Status" or "In flight", or nowhere when a file already holds it. Take "asked n times" and "escalated <id>" out of each line. Under "Status": take out the bot messages.
 2. If the bot file has the line `Role: chief`: replace its section "Chief rules" with the block from "Chief rules" below. Make the procedure of the daily check-in follow the block: the list holds the waiting lines of every bot, also the chief's own.
@@ -213,7 +213,7 @@ If git says that another process holds a lock, wait and run the same command aga
 The scheduled tasks of a bot are bound to its check-in thread, so a check-in leaves nothing in the bot's own thread. T3 Code binds a task only to the thread that asks for it. So the bot makes the tasks in its own thread, and the check-in thread takes them:
 
 1. If the bot file has no `Check-in thread:` line: make the thread with `t3_thread_launch` in this project, with the title `<bot> check-ins` and no message. Write its id on the line `Check-in thread:` under `Thread:` and commit.
-2. A task with `freshSession: false` cannot be changed. Make a new task with the same title, prompt, schedule and `enabled`, and with `freshSession: true`. Write its id in the Check-ins table, then delete the old task.
+2. A task with `freshSession: false`: update it with `schedule_task` (`scheduledTaskId`, `freshSession: true`) and read it again with `list_scheduled_tasks`. Only if it still says `false`, which T3 Code 0.1.9 does: make a new task with the same title, prompt, schedule and `enabled`, and with `freshSession: true`. Write its id in the Check-ins table, then delete the old task.
 3. Send the check-in thread this message with `t3_thread_send`: `Take the check-ins: call schedule_task with bindToCurrentThread true for each of these scheduledTaskIds: <the ids of the check-ins in the Check-ins table>.` Leave the task `reset` out of it.
 4. The task `reset` stays with the bot's thread. If there is none and "Context" does not say never, make it as "Setup" says, at the time that "Context" gives. For "at the daily check-in" from older rules that is the schedule of the daily task. For "at every check-in" from older rules it is once a day at 04:00 local time: tell the owner. Write the time of the task on the "Context" line.
 
