@@ -1,6 +1,6 @@
 ---
 name: standing-bot
-description: Set up, change or create a standing bot that lives in a T3 Code thread with its memory in a folder. Use when a bot file says "Setup pending", or when asked to "set up the bot", "new bot", "change the bot's goal", "change the check-in", "pause", "remove the bot", or "/standing-bot". Rules version 15.
+description: Set up, change or create a standing bot that lives in a T3 Code thread with its memory in a folder. Use when a bot file says "Setup pending", or when asked to "set up the bot", "new bot", "change the bot's goal", "change the check-in", "pause", "remove the bot", or "/standing-bot". Rules version 16.
 ---
 
 # standing-bot
@@ -65,7 +65,7 @@ Questions, in this order:
 4. **Key results.** How will the owner know it works? At most 5, each with a measure and a target. None is a valid answer.
 5. **Check-ins.** Ask each one:
    - heartbeat: how often, and in which hours and days it may run (for example every 30 minutes, 08:00-18:00, Monday to Friday, with the time zone). Off is a valid answer.
-   - daily: on or off, and the time. Recommend on, at a time that is not at night (shared rules, "Talking to the owner"): the morning list comes from a daily check-in, the chief's or the bot's own.
+   - daily: on or off, and the time. Recommend on: the morning list comes from a daily check-in, the chief's or the bot's own.
    - weekly: on or off, the weekday and the time.
    - monthly: on or off, the day and the time.
    For each one that is on, ask what it should do in one line (for example "run procedures/check.md", "report against the key results").
@@ -143,7 +143,7 @@ The guard is a Claude Code hook in `<bot folder>/.claude/settings.json`, with th
 
 ## Change
 
-The owner says what to change (goal, a key result, a rule, a check-in time, a source, when the context is reset, the speaking hours: the line `Speaks: <hours> <time zone>` under `Rules seen:`, or the cleanup: the line `Cleanup: worker threads after <n> days, tmp/ after <n> days` there, where `off` can stand for either part, and no line means no cleanup). In the same turn:
+The owner says what to change (goal, a key result, a rule, a check-in time, a source, when the context is reset, or the cleanup: the line `Cleanup: worker threads after <n> days, tmp/ after <n> days` under `Rules seen:`, where `off` can stand for either part, and no line means no cleanup). In the same turn:
 
 1. Edit the bot file. For a check-in or the context reset (the task `reset`), also update the scheduled task with `schedule_task` (`scheduledTaskId`, only the changed fields; `enabled: false` pauses it). If there is no task `reset` yet, make it as "Setup" says. A new check-in is a new task with `freshSession: true`: hand it to the check-in thread (section "Check-in thread").
 2. Reply in one line: what it was, what it is now.
@@ -176,7 +176,7 @@ The bot's own thread does this once, when the shared rules are version 13 or new
 
 1. In `NOW.md`, under "Waiting on the owner": give each decision its own line. Take out what is not a decision (shared rules, "Memory files"): it goes under "Status" or "In flight", or nowhere when a file already holds it. Take "asked n times" and "escalated <id>" out of each line. Under "Status": take out the bot messages.
 2. If the bot file has the line `Role: chief`: replace its section "Chief rules" with the block from "Chief rules" below. Make the procedure of the daily check-in follow the block: the list holds the waiting lines of every bot, also the chief's own.
-3. If the bot has no daily check-in, or its daily check-in lies at night (shared rules, "Talking to the owner"): write one waiting line that asks the owner to add or move it. The morning list comes from a daily check-in by day.
+3. If the bot has no daily check-in: write one waiting line that asks the owner to add one. The morning list comes from a daily check-in.
 
 ### Version 14
 

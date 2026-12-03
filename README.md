@@ -127,7 +127,7 @@ After that, talk to the bot in its thread.
 
 A check-in runs in the bot's check-in thread, which has the title `<bot> check-ins`. That thread does the check itself and starts no worker. It writes what it finds into the bot's files: one waiting line for each decision that only you can make, and no waiting line for a notice or a status. It ends with `quiet`, and with `off hours` outside its hours. A quiet check-in leaves nothing in the bot's own thread. By default, a reset task starts a fresh session in the bot's own thread once a day, and leaves the one word `reset` there.
 
-At night a bot writes and does not speak. Night is the time outside 08:00-22:00 in the time zone of the bot's Check-ins table. It is your time zone, the one in which the table gives the times. To set other hours, tell the bot, and it adds the line `Speaks: <hours> <time zone>` to its bot file. At night a check-in sends nothing to the bot's thread, also not the daily one, so keep the daily check-in inside the hours. A worker's result that reaches the bot's thread at night is written to the files, and the reply is the one word `quiet`. By day, a heartbeat, a weekly or a monthly check-in tells you at once of a new decision or of a break.
+A heartbeat, a weekly or a monthly check-in tells you at once of a new decision or of a break, at any hour in which it may run. The bot tells you of the result of a task that you gave it when the worker reports, also at night.
 
 You get one list a day. The chief's daily check-in sends it: what waits on you across all bots, by deadline, each line with the bot's pick and the link to the bot's thread. You answer in that bot's thread. The daily check-in of every other bot stays quiet. With no chief, or when the chief's daily check-in is off, each bot's daily check-in sends the list for its own bot.
 
@@ -205,9 +205,7 @@ With Claude Code as the agent, setup copies `claude-settings.json` to `<bot fold
 - In the check-in thread the guard reads only the name of a tool. A tool that sends or writes under a name with none of the words passes. A tool that only reads under a name with one of the words is blocked, and then the check goes to a worker.
 - The guard allows a tool, not one use of it. In the check-in thread, `t3_thread_send` can reach any thread, not only the bot's. `t3_thread_organize` is there to settle the thread of a worker or a lead, but it can also settle the bot's own thread, and archive, snooze or pin a thread. Only the rules keep the bot's own thread active.
 - A check-in that cannot start reaches nobody through the bot. Only the chief's morning list names a bot whose check-in is off, late or failed.
-- T3 Code 0.1.9 marks a thread's row as unread when a run ends there, whatever the reply says, and no tool lets an agent clear the mark. So a turn in the bot's own thread at night still shows in the sidebar in the morning. A check-in at night starts no such turn. A worker's result does. Desktop notifications and sounds are settings of the T3 Code app, off by default, and the rules cannot switch them off.
-- At night the bot's own thread gets no message from its check-in thread, so it starts no worker for what a check found. That work waits for the day.
-- The morning list comes from a daily check-in by day. A bot with no daily check-in, or with one at night, in a bots root where no chief has one, has nobody who tells you what its night found. Its files hold it until you ask.
+- The morning list comes from a daily check-in. A bot with no daily check-in, in a bots root where no chief has one, sends no list.
 - With no chief, or with the chief's daily check-in off, you get one list from each bot, not one list.
 - The chief reads the files of the bots, not their sources. A thing that you do after a bot's daily check-in and before the chief's can still be on the list.
 - A waiting line that names no source that can be read closes only on your answer.
@@ -236,7 +234,7 @@ No usage was measured. What drives it:
 - Each check-in is one run of the check-in thread. A check-in that speaks adds one turn in the bot's thread. The daily check-in also reads the source of each waiting line.
 - A heartbeat is an interval task, so it also fires outside its hours. Then the check-in thread only answers `off hours`, which is still a short turn.
 - By default, the bot's own thread keeps its chat until a daily reset, which is one short turn in that thread.
-- Every bot session loads the shared rules (about 19,100 characters), the bot file and `NOW.md`. The chief also loads its own rules, about 2,000 characters in its bot file.
+- Every bot session loads the shared rules (about 18,700 characters), the bot file and `NOW.md`. The chief also loads its own rules, about 2,000 characters in its bot file.
 - The skill adds about 75 tokens to every Claude Code session and about 5,100 when it is used. These are Claude Code's own estimates from `claude plugin details`, taken before version 15, which made the skill file about a fifth longer.
 - Each worker loads the skill once, to read the section "Worker report".
 
@@ -405,7 +403,7 @@ What a bot leaves behind (version 15) was tested on 2026-12-03, with Claude Code
 
 ## Rules version
 
-The rules carry a version in two places that must match: the line `Rules version: 15` in `shared-rules.md`, and the words "Rules version 15." at the end of the skill description in `SKILL.md`. Bots compare the two to find updates. The description is YAML, so it must not hold a colon followed by a space.
+The rules carry a version in two places that must match: the line `Rules version: 16` in `shared-rules.md`, and the words "Rules version 16." at the end of the skill description in `SKILL.md`. Bots compare the two to find updates. The description is YAML, so it must not hold a colon followed by a space.
 
 ## License
 

@@ -411,7 +411,7 @@
       <li>That thread reads <code>NOW.md</code> and the check-in table. Outside the hours it answers <code>off hours</code> and stops.</li>
       <li>It does the check itself, by the procedure in the table. Each run is a fresh session, and no worker is started.</li>
       <li>It updates <code>NOW.md</code> and the log. A decision for you becomes a waiting line there. The daily check-in also closes a waiting line when its source shows that the thing is done.</li>
-      <li>It ends with <code>quiet</code>. One list a day tells you what waits on you. It comes from the chief's daily check-in, or from each bot's own when there is no chief. By day, a heartbeat that finds a decision or a break tells you at once in the bot's own thread. At night the bot writes and does not speak.</li>
+      <li>It ends with <code>quiet</code>. One list a day tells you what waits on you. It comes from the chief's daily check-in, or from each bot's own when there is no chief. A heartbeat that finds a decision or a break tells you at once in the bot's own thread.</li>
     </ol>
   </div>
 </section>
