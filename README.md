@@ -26,7 +26,9 @@ All bots sit under one bots root. The file `AGENTS.md` in the root is a copy of 
     NOW.md                   current view, at most 4,000 characters
     log/YYYY-MM-DD.md        append only
     notes/ + notes/INDEX.md  lasting knowledge
+    results/                 what workers and leads hand in, with the evidence
     procedures/              step files for a check or a worker
+    tmp/                     scratch, not in git, removed by age
     .claude/settings.json    the guard, with Claude Code only
 ```
 
@@ -36,7 +38,7 @@ One optional chief bot sees the other bots and sends you one list a day of what 
 
 The whole behaviour is two Markdown files and one settings file. There is no other code.
 
-- `skills/standing-bot/SKILL.md`: setup, change, move, update, new bot, bot removal, project brief, project removal
+- `skills/standing-bot/SKILL.md`: setup, change, move, update, new bot, bot removal, worker report, project brief, project removal
 - `skills/standing-bot/shared-rules.md`: how every bot behaves
 - `skills/standing-bot/claude-settings.json`: the guard for Claude Code
 
@@ -46,6 +48,7 @@ The whole behaviour is two Markdown files and one settings file. There is no oth
 - git. The bots root and each bot folder are local git repositories.
 - These T3 Code tools, which an agent has inside a T3 thread: `schedule_task`, `list_scheduled_tasks`, `run_scheduled_task_now`, `delete_scheduled_task`, `delegate_task`, `task_cancel`, `t3_thread_launch`, `t3_thread_send`, `t3_thread_read`, `t3_thread_organize`, `t3_project_create`, `t3_project_list`.
 - For the worker that removes a bot, or removes or archives a finished project: `t3_project_read`, `t3_thread_list`, `t3_project_delete`, `t3_project_update`.
+- For the cleanup in the check-in thread: `t3_thread_list`, and `t3_thread_organize` with the action `archive`.
 - The environment variable `T3CODE_THREAD_ID`.
 - For the guard: the T3 Code MCP server is named `t3-code`, the thread id of a worker starts with `thread:delegated-task:`, and a hook command gets `CLAUDE_PROJECT_DIR`.
 - These fields on T3 messages: `createdBy`, `creationSource`, `senderThreadId`, `messageId`, `runId`, `activeRunId`.
@@ -111,11 +114,12 @@ After that, talk to the bot in its thread.
 | `set up` | Runs the setup questions. |
 | `show setup` | Prints its bot file. |
 | "change the goal to ...", "move the daily check-in to 08:30" | Edits the bot file and the scheduled task in the same turn. Says in one line what changed. The same works for key results, rules, sources and the context reset. |
+| "switch the cleanup on", "keep worker threads for 14 days", "cleanup off" | Writes or changes the line `Cleanup:` in its bot file. With no such line the daily check-in removes nothing. |
 | `pause`, `resume` | Switches its check-ins and its reset task off, and on again. Its files and threads stay. |
 | "remember ...", "forget ...", "that is wrong" | Changes its notes in the same turn. |
 | "what is open?" | Lists the threads that still wait on you or that you continue by hand, each with its link. A worker thread has no row in the T3 Code sidebar. |
 | "fix it", "build this" | Starts a project: a new T3 Code project with one lead thread. It never starts one on its own. |
-| `remove`, `archive` or `keep`, with the project name, when the bot asks about a finished project | Remove: a worker checks that no thread runs, that no file is uncommitted and that every commit is on its remote. Then it deletes the T3 Code project with its threads and removes its folder. Archive: a worker archives the project, and its threads and its folder stay. Keep: nothing. |
+| `remove`, `archive` or `keep`, with the project name, when the bot asks about a finished project | Remove: a worker checks that no thread runs, that no file is uncommitted and that every commit is on its remote or comes back from a bundle of the lead's save in a new clone. Then it deletes the T3 Code project with its threads and removes its folder. Archive: a worker archives the project, and its threads and its folder stay. Keep: nothing. |
 | "move the bot here", in another thread in the bot's folder | Makes that thread the bot. |
 | "update the rules" | Takes newer shared rules from the skill. It also replaces rules of the same version that came from another source, such as a copy of the skill under another name. If those rules name another skill, name this one when you say it. The check-in thread reads the new rules at its next run, and the bot's own thread at its next reset. |
 | `new bot`, in any thread with full access | Makes another bot. |
@@ -130,6 +134,10 @@ You get one list a day. The chief's daily check-in sends it: what waits on you a
 Before the list, each bot's daily check-in reads the source of each waiting line: git, a ticket, a change request. When the source shows that the thing is done, the bot closes the line. Its log then holds `CLOSED`, the line word for word, what was read and what it showed. The next list names what was closed. If a close was wrong, say so in the bot's thread. The bot puts the line back from the log, and closes it again only on your answer. A list goes out only when a decision waits or something is broken.
 
 The bot's own thread stays active at all times. The bot never settles, archives or snoozes it. What it settles is the thread of a worker and the lead thread of a project, when it has taken the result. It pins the lead thread until then. The check-in thread snoozes itself at each run, and the next run wakes it.
+
+A bot is meant to leave little behind. A worker works in `tmp/<task>/` in the bot's folder and not in `/tmp`. Before it reports, it writes its full result into `results/` and copies what the result cites there, at most 1 MB for one result. Of a larger file it copies the lines it relies on and writes how to get the whole again. It writes no secret value into a file or a result, only the file and the key name that hold it. It removes each clone it made, and first commits work that is on no remote and saves it as a bundle in `results/`. The lead of a project saves every file and commit that is on no remote into the bot's `results/` before it reports, with a list named `SAVED.md`, so the project can be removed later with no save step.
+
+The daily check-in cleans up, when the bot file has the line `Cleanup: worker threads after 7 days, tmp/ after 7 days`. A new bot gets that line at setup, and you can name other ages or `off`. It archives each worker thread that was settled more than that many days ago and that `NOW.md` does not name. It removes each entry directly under `tmp/` in which nothing outside a `.git` folder is newer than that many days by its change time, but not while a worker runs or waits. It keeps an entry that holds a git repository with unsaved work, and asks you about it. A bot from older rules has no such line. It counts once what the cleanup would remove, removes nothing, and asks you whether to switch it on.
 
 When a project is done and its change is merged or pushed, or you said that the project is over, the bot asks you once what to do with it: remove, archive or keep. After that only the morning list repeats the question. It never removes or archives a project without your answer for that project, and for a removal you must type the answer in the bot's thread.
 
@@ -169,6 +177,7 @@ An approval counts once, for the act named in the same message.
 - One thread is the bot, and one runs its check-ins. Any other thread in the bot's folder is a visitor and writes nothing there.
 - The bot does not investigate, write code or run checks. Workers do, and the check-in thread runs the checks.
 - `NOW.md` holds at most 4,000 characters and pointers to the last 5 finished worker results. A worker's result holds at most 20 lines.
+- A worker copies at most 1 MB of evidence for one result, and more only when the evidence cannot be got again. The save of a project lead holds at most 20 MB.
 - At most 5 key results.
 - The bot asks you before it starts a third project while two are in flight.
 - Bots send each other no message. The chief reads the files of the other bots.
@@ -209,6 +218,13 @@ With Claude Code as the agent, setup copies `claude-settings.json` to `<bot fold
 - A worker with a shell can send a message that looks like the owner's outside session, and it can edit a bot file or the guard file.
 - The checks before a removal are text that a worker follows. Nothing enforces them, and a removal cannot be undone.
 - A removed project leaves the agent's own session files behind, outside its folder. The worker lists them and does not delete them.
+- T3 Code 0.1.13 gives an agent no tool that deletes one thread. So the cleanup archives a worker thread. An archived thread leaves the thread lists and can still be read by its link, and its stored data stays. The data goes when the thread is deleted in another way, such as with its whole project.
+- The bot's own thread and the check-in thread are never removed, so their history in T3 Code grows with every run.
+- Each run of the check-in thread is a new agent session. With Claude Code that is one new session file under `~/.claude/projects` for each check-in, also for a quiet one. The rules do not touch these files. Claude Code removes them by its own setting `cleanupPeriodDays`, which its documentation gives as 30 days by default.
+- T3 Code 0.1.13 settles a worker's thread by itself when its run ends. So a settled thread is not proof that the bot took the result. The cleanup also asks for the age, and that `NOW.md` does not name the thread.
+- T3 Code 0.1.13 writes checkpoint commits into the `.git` folder of a clone that lies in the bot's folder, also under `tmp/`, at each run. So the cleanup does not count a change in a `.git` folder.
+- With no daily check-in there is no cleanup. The cleanup removes by age only: a scratch file that still matters after that many days must be in `results/` by then. The age is the change time of a file, which a copy or a move into `tmp/` sets to that moment, and which `touch` cannot set back. The cleanup keeps a clone with uncommitted changes, a stash or commits on no remote. It does not look at ignored files in a clone.
+- A secret that a tool prints is in the history of that thread, and no agent can take it out. The rules keep it out of the bot's files only.
 
 ## Cost
 
@@ -217,8 +233,9 @@ No usage was measured. What drives it:
 - Each check-in is one run of the check-in thread. A check-in that speaks adds one turn in the bot's thread. The daily check-in also reads the source of each waiting line.
 - A heartbeat is an interval task, so it also fires outside its hours. Then the check-in thread only answers `off hours`, which is still a short turn.
 - By default, the bot's own thread keeps its chat until a daily reset, which is one short turn in that thread.
-- Every bot session loads the shared rules (about 16,600 characters), the bot file and `NOW.md`. The chief also loads its own rules, about 2,000 characters in its bot file.
-- The skill adds about 75 tokens to every Claude Code session and about 5,100 when it is used. These are Claude Code's own estimates from `claude plugin details`.
+- Every bot session loads the shared rules (about 19,100 characters), the bot file and `NOW.md`. The chief also loads its own rules, about 2,000 characters in its bot file.
+- The skill adds about 75 tokens to every Claude Code session and about 5,100 when it is used. These are Claude Code's own estimates from `claude plugin details`, taken before version 15, which made the skill file about a fifth longer.
+- Each worker loads the skill once, to read the section "Worker report".
 
 To spend less, use a longer heartbeat or fewer check-ins.
 
@@ -367,7 +384,7 @@ The read in "Who is speaking", the sender line and the change of `freshSession` 
 
 ## Rules version
 
-The rules carry a version in two places that must match: the line `Rules version: 14` in `shared-rules.md`, and the words "Rules version 14." at the end of the skill description in `SKILL.md`. Bots compare the two to find updates. The description is YAML, so it must not hold a colon followed by a space.
+The rules carry a version in two places that must match: the line `Rules version: 15` in `shared-rules.md`, and the words "Rules version 15." at the end of the skill description in `SKILL.md`. Bots compare the two to find updates. The description is YAML, so it must not hold a colon followed by a space.
 
 ## License
 
