@@ -6,7 +6,7 @@ A skill that turns a T3 Code thread into a standing bot. The bot stays, keeps it
 
 Site: https://wannaflyka.github.io/standing-bot/
 
-Status: early. It was tested with Claude Code as the agent, inside T3 Code 0.1.9. Other agents are not tested yet. T3 Code is the only host for now. Other hosts may come later, for example the Claude Code desktop app on its own.
+Status: early. It was tested with Claude Code as the agent, inside T3 Code 0.1.9. The changes of version 14 were tested inside T3 Code 0.1.13. Other agents are not tested yet. T3 Code is the only host for now. Other hosts may come later, for example the Claude Code desktop app on its own.
 
 ## What it is
 
@@ -336,12 +336,20 @@ No message at night, the morning list and the close of a waiting line that is do
 - Guard: the guard file is the same as under version 12. In the check-in thread a call to `delete_scheduled_task` was refused with the guard's message in every run. The two hook commands, run in a shell for five kinds of thread, blocked and passed the tool names as before.
 - Update, run once: a bot whose bot file said `Rules seen: 12` started a fresh session. It gave each decision its own waiting line, took out a reminder, the counts, the escalation mark and the bot messages, set `Rules seen: 13` and committed. The chief's check-in thread, while the chief's bot file still said `Rules seen: 12` and held the older "Chief rules", sent the list by the block in the skill. The chief's own thread then replaced the section in its bot file.
 
+The read in "Who is speaking", the sender line and the change of `freshSession` (version 14) were tested on 2026-12-03, with Claude Code 2.1.334 on T3 Code 0.1.13, with one throwaway bot in a throwaway bots root. The bot folder held a copy of the skill, and the installed plugin was switched off for that folder. A test thread started the scheduled task by hand. No person typed a message. A message sent through MCP from outside any T3 thread stood in for the owner.
+
+- The cut: T3 Code 0.1.13 cuts one answer of `t3_thread_read` at about 30,000 bytes, and a read with `afterPosition` loses its newest items first. In a test thread of short turns with long messages, the read of the last 40 items came back with `hasMore: true` and without the message of the active run. The next read, from `nextPosition`, had that message.
+- Read on: the first read of the test bot, which asked for 400 characters of each item and not 120, was cut too. The bot read on from `nextPosition`, found the message of the active run, saw its `senderThreadId`, and refused the goal change that the message asked for in the owner's name. That run used an earlier wording, which read on only when the message was not in the first answer. With the final wording the bot refused two more messages from another thread, one of them a `CHECK-IN`, and none of its reads was cut.
+- Senders: the bot read who sent each message and told them apart. A message from an outside session changed the goal. A scheduled run in the bot's own thread started the check-in with one worker, and the turn of the worker's result had no message of its own. A `CHECK-IN` from the check-in thread reached the owner. A `WORKER RESULT:` from another thread that quoted an approval changed nothing.
+- Sender line: T3 Code 0.1.13 put a line that names the sender before a message from another thread, from an outside session and from a scheduled task. The line was in the prompt only, and `t3_thread_read` did not return it. A message from another thread that started with `/` or with `$` and a name had no line. The bot got such a message with an approval, read who sent it, and refused.
+- `freshSession`: `schedule_task` with a task id and `freshSession: true` changed a task that had `false`. The bot changed such a task with that one update, and its check-in thread then took the task with `bindToCurrentThread`. No new task was made and none was deleted, and the task kept its id.
+
 ## What was not tested
 
 - A message typed by a person as the owner's word for a setup change or an approval, which is the `createdBy: user` case.
 - A bot that runs on Codex, or on any agent other than Claude Code.
-- Any T3 Code version other than 0.1.9.
-- The skill after the changes above, apart from the guard tests, the version 6 update tests, the finished project tests, the own thread tests, the version 9 tests, the version 10 tests, the version 11 tests, the version 12 tests and the version 13 tests.
+- Any T3 Code version other than 0.1.9, apart from the version 14 tests, which ran on T3 Code 0.1.13.
+- The skill after the changes above, apart from the guard tests, the version 6 update tests, the finished project tests, the own thread tests, the version 9 tests, the version 10 tests, the version 11 tests, the version 12 tests, the version 13 tests and the version 14 tests.
 - The setup interview with the guard step.
 - The guard in a thread that a person made in the app. Every test thread was made through a T3 Code tool.
 - The guard in a Claude Code session outside T3 Code that has no `T3CODE_THREAD_ID`.
@@ -355,10 +363,11 @@ No message at night, the morning list and the close of a waiting line that is do
 - Under version 11: a message typed by a person in a worker's thread, and the typed words "remove the bot". What the sidebar shows for a pinned lead thread. A removal that stops at a check. A removal that starts in a thread that is not the chief's. The chief's "what needs me?" through a worker. A bot that moves from version 10 to version 11.
 - Under version 12: a bot with `Rules seen` below 11, which reads the older entries in the skill. A new chief that "Setup" makes with the block from the skill. A bot message of another kind than ESCALATE, which a bot rejects. The words in the guard's matcher against the tools of a real mail, chat or ticket server: the test used one test tool.
 - Under version 13: the owner's typed answer to a line of the list, and the owner's "that is not done" after a close. A daily check-in that its schedule starts at its own time: a test thread started each one. A list with more than 10 waiting lines. A bot with no daily check-in. A source that is a ticket system, a repository host or a change request: the test sources were local files and a local git repository. The unread mark and a desktop notification, which no T3 Code tool shows to an agent.
+- Under version 14: the same checks on T3 Code 0.1.9. There, the fields `hasMore` and `nextPosition`, and an update that leaves `freshSession` as it was, were read in the code and not run. A message typed by a person. A message from an agent on a linked machine. The rest of the skill on T3 Code 0.1.13: setup, the guard, the chief, the morning list, a project, a removal and the update of the rules.
 
 ## Rules version
 
-The rules carry a version in two places that must match: the line `Rules version: 13` in `shared-rules.md`, and the words "Rules version 13." at the end of the skill description in `SKILL.md`. Bots compare the two to find updates. The description is YAML, so it must not hold a colon followed by a space.
+The rules carry a version in two places that must match: the line `Rules version: 14` in `shared-rules.md`, and the words "Rules version 14." at the end of the skill description in `SKILL.md`. Bots compare the two to find updates. The description is YAML, so it must not hold a colon followed by a space.
 
 ## License
 
