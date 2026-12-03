@@ -383,7 +383,7 @@
       <div class="link"><span>talk</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg></div>
       <div class="node bot"><b>The bot</b><span>one long-lived thread</span></div>
       <div class="link"><span>brief, result</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg></div>
-      <div class="node"><b>Workers</b><span>one fresh thread for each task</span></div>
+      <div class="node"><b>Workers</b><span>one project with one thread for each task</span></div>
     </div>
     <div class="link v"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M7 8l5-5 5 5M7 16l5 5 5-5"/></svg><span>read, write</span></div>
     <div class="node solo"><b>The folder</b><span>its memory: the bot file, NOW.md, log, notes, procedures</span></div>
@@ -393,7 +393,7 @@
     <li><span class="n">01</span><b>The folder is the memory</b><p>Each bot has one folder. <code>NOW.md</code> holds the current view. The log and the notes keep the rest.</p></li>
     <li><span class="n">02</span><b>The thread is the bot</b><p>One long-lived T3 Code thread talks to you and keeps track. Its chat can be reset at any time.</p></li>
     <li><span class="n">03</span><b>Check-ins run beside it</b><p>Scheduled tasks start a run in a second thread, which does the check itself. You choose which check-ins are on, and in which hours they may run.</p></li>
-    <li><span class="n">04</span><b>Workers do the work</b><p>Every other task goes to a fresh worker thread. The worker reports back in at most 20 lines.</p></li>
+    <li><span class="n">04</span><b>Workers do the work</b><p>Each task that you give the bot runs as its own project with one thread, which you can open and write to. It reports back in at most 20 lines.</p></li>
     <li><span class="n">05</span><b>You stay in charge</b><p>A bot changes its goal, rules or check-ins only on your word. It asks before it writes outward or does anything that cannot be undone.</p></li>
     <li><span class="n">06</span><b>A chief can watch the rest</b><p>One optional bot sees all the others and sends you one list a day of what waits on you.</p></li>
   </ul>

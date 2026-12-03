@@ -32,7 +32,7 @@ All bots sit under one bots root. The file `AGENTS.md` in the root is a copy of 
     .claude/settings.json    the guard, with Claude Code only
 ```
 
-The bot is a front desk. It talks to you, keeps track and remembers. It does not do the work. Each task goes to a worker thread, and the bot reads the result. Only a check-in is done by the check-in thread itself. Once the result is logged, it settles the worker's thread. The chat is not the memory. What matters goes into a file, and the thread can be reset at any time.
+The bot is a front desk. It talks to you, keeps track and remembers. It does not do the work. Each task that you give it and that it hands off runs as its own T3 Code project with one thread. That thread has a row in the sidebar, and you can write to it there. A step of the bot's own rules, such as a removal or a rules update, goes to a worker thread. The bot reads the result. Only a check-in is done by the check-in thread itself. Once the result is logged, it settles that thread. The chat is not the memory. What matters goes into a file, and the thread can be reset at any time.
 
 One optional chief bot sees the other bots and sends you one list a day of what waits on you.
 
@@ -118,8 +118,8 @@ After that, talk to the bot in its thread.
 | `pause`, `resume` | Switches its check-ins and its reset task off, and on again. Its files and threads stay. |
 | "remember ...", "forget ...", "that is wrong" | Changes its notes in the same turn. |
 | "what is open?" | Lists the threads that still wait on you or that you continue by hand, each with its link. A worker thread has no row in the T3 Code sidebar. |
-| "fix it", "build this" | Starts a project: a new T3 Code project with one lead thread. It never starts one on its own. |
-| `remove`, `archive` or `keep`, with the project name, when the bot asks about a finished project | Remove: a worker checks that no thread runs, that no file is uncommitted and that every commit is on its remote or comes back from a bundle of the lead's save in a new clone. Then it deletes the T3 Code project with its threads and removes its folder. Archive: a worker archives the project, and its threads and its folder stay. Keep: nothing. |
+| A task, such as "look into this", "fix it" or "build this" | Starts a project: a new T3 Code project with one lead thread, which you can open and write to. It never starts one on its own. |
+| `remove`, `archive` or `keep`, with the project name, when the bot asks about a finished project | Remove: a worker checks that no thread runs, that no file is uncommitted and that every commit is on its remote or comes back from a bundle of the lead's save in a new clone. Then it deletes the T3 Code project with its threads and removes its folder. If a guard or a permission refuses the delete, the bot gives you the command to run (`t3 project remove --force <project id> && rm -rf -- <folder>`). When you say that it is done, the bot checks that both are gone and only then closes the line. Archive: a worker archives the project, and its threads and its folder stay. Keep: nothing. |
 | "move the bot here", in another thread in the bot's folder | Makes that thread the bot. |
 | "update the rules" | Takes newer shared rules from the skill. It also replaces rules of the same version that came from another source, such as a copy of the skill under another name. If those rules name another skill, name this one when you say it. The check-in thread reads the new rules at its next run, and the bot's own thread at its next reset. |
 | `new bot`, in any thread with full access | Makes another bot. |
@@ -139,7 +139,7 @@ A bot is meant to leave little behind. A worker works in `tmp/<task>/` in the bo
 
 The daily check-in cleans up, when the bot file has the line `Cleanup: worker threads after 7 days, tmp/ after 7 days`. A new bot gets that line at setup, and you can name other ages or `off`. It archives each worker thread that was settled more than that many days ago and that `NOW.md` does not name. It removes each entry directly under `tmp/` in which nothing outside a `.git` folder is newer than that many days by its change time, but not while a worker runs or waits. It keeps an entry that holds a git repository with unsaved work, and asks you about it. A bot from older rules has no such line. It counts once what the cleanup would remove, removes nothing, and asks you whether to switch it on.
 
-When a project is done and its change is merged or pushed, or you said that the project is over, the bot asks you once what to do with it: remove, archive or keep. After that only the morning list repeats the question. It never removes or archives a project without your answer for that project, and for a removal you must type the answer in the bot's thread.
+When a project is done and its change, if it made one, is merged or pushed, or when you said that the project is over, the bot asks you once what to do with it: remove, archive or keep. After that only the morning list repeats the question. It never removes or archives a project without your answer for that project, and for a removal you must type the answer in the bot's thread.
 
 ## The chief
 
@@ -181,7 +181,6 @@ An approval counts once, for the act named in the same message.
 - `NOW.md` holds at most 4,000 characters and pointers to the last 5 finished worker results. A worker's result holds at most 20 lines.
 - A worker copies at most 1 MB of evidence for one result, and more only when the evidence cannot be got again. The save of a project lead holds at most 20 MB.
 - At most 5 key results.
-- The bot asks you before it starts a third project while two are in flight.
 - Bots send each other no message. The chief reads the files of the other bots.
 - Each bot folder is a local git repository, and so is the bots root. The rules say never push them and never add a remote.
 - A monthly check-in is a daily task that ends at once on every other day.
@@ -209,6 +208,7 @@ With Claude Code as the agent, setup copies `claude-settings.json` to `<bot fold
 - With no chief, or with the chief's daily check-in off, you get one list from each bot, not one list.
 - The chief reads the files of the bots, not their sources. A thing that you do after a bot's daily check-in and before the chief's can still be on the list.
 - A waiting line that names no source that can be read closes only on your answer.
+- Each task that you give a bot leaves one T3 Code project behind, and the bot asks you one question for each: remove, archive or keep.
 - A worker thread has no row in the T3 Code sidebar, and the app's search does not find it. The way to it is its link, which the bot keeps under "In flight" while the thread still matters.
 - When a check runs past its next start, T3 Code 0.1.9 queues each start. The queued runs then do the check again, one after the other.
 - Nothing locks `NOW.md` and the log. The bot's thread and the check-in thread can write them at the same moment, and both now write waiting lines.
@@ -234,7 +234,7 @@ No usage was measured. What drives it:
 - Each check-in is one run of the check-in thread. A check-in that speaks adds one turn in the bot's thread. The daily check-in also reads the source of each waiting line.
 - A heartbeat is an interval task, so it also fires outside its hours. Then the check-in thread only answers `off hours`, which is still a short turn.
 - By default, the bot's own thread keeps its chat until a daily reset, which is one short turn in that thread.
-- Every bot session loads the shared rules (about 18,700 characters), the bot file and `NOW.md`. The chief also loads its own rules, about 2,000 characters in its bot file.
+- Every bot session loads the shared rules (about 20,100 characters), the bot file and `NOW.md`. The chief also loads its own rules, about 2,000 characters in its bot file.
 - The skill adds about 75 tokens to every Claude Code session and about 5,100 when it is used. These are Claude Code's own estimates from `claude plugin details`, taken before version 15, which made the skill file about a fifth longer.
 - Each worker loads the skill once, to read the section "Worker report".
 
@@ -410,7 +410,7 @@ That a bot speaks at any hour again (version 16) was tested on 2026-12-03, with 
 
 ## Rules version
 
-The rules carry a version in two places that must match: the line `Rules version: 16` in `shared-rules.md`, and the words "Rules version 16." at the end of the skill description in `SKILL.md`. Bots compare the two to find updates. The description is YAML, so it must not hold a colon followed by a space.
+The rules carry a version in two places that must match: the line `Rules version: 17` in `shared-rules.md`, and the words "Rules version 17." at the end of the skill description in `SKILL.md`. Bots compare the two to find updates. The description is YAML, so it must not hold a colon followed by a space.
 
 ## License
 
