@@ -6,7 +6,7 @@ A skill that turns a T3 Code thread into a standing bot. The bot stays, keeps it
 
 Site: https://wannaflyka.github.io/standing-bot/
 
-Status: early. It was tested with Claude Code as the agent, inside T3 Code 0.1.9. The changes of versions 14, 15 and 16 were tested inside T3 Code 0.1.13. Other agents are not tested yet. T3 Code is the only host for now. Other hosts may come later, for example the Claude Code desktop app on its own.
+Status: early. It was tested with Claude Code as the agent, inside T3 Code 0.1.9. The changes of versions 14, 15, 16 and 17 were tested inside T3 Code 0.1.13. Other agents are not tested yet. T3 Code is the only host for now. Other hosts may come later, for example the Claude Code desktop app on its own.
 
 ## What it is
 
@@ -385,12 +385,21 @@ That a bot speaks at any hour again (version 16) was tested on 2026-12-03, with 
 - Worker result: on a question from the test thread, the bot started one worker and ended its turn. The worker's result woke the bot's thread in a turn with no message, and the bot gave the answer there.
 - Update: the test thread set the bot file back to `Rules seen: 15` and added a `Speaks:` line. It added two waiting lines: one asked to move the daily check-in because it lay at night, and one asked to move it for another reason. On a reset message in a fresh session, the bot took out the `Speaks:` line and the first of the two lines. It kept the second line and the decision, set `Rules seen: 16`, logged the change and committed.
 
+A task as its own project, and a removal that is refused (version 17), were tested on 2026-12-03, with Claude Code 2.1.334 on T3 Code 0.1.13, with one throwaway bot in a throwaway bots root and one throwaway project. The bot folder held a copy of the skill, and the installed plugin was switched off for that folder. No person typed a message. The bot file of the test bot said that a message from the test thread counts as typed by the owner. A test hook in the settings file of the bot folder refused `t3_project_delete` in every thread. The test bot, the lead and the worker ran on Claude Sonnet 5.5. Each test ran once. After the tests, only the words "every page" were added to the rule.
+
+- Quick lookup: the test thread asked for three counts of one file. The bot did the lookup itself, and it started no project and no worker.
+- Project: on "build me a small Python script", the bot started one T3 Code project with one lead thread and no worker thread, wrote the project under "In flight" and ended its turn. `t3_thread_list` showed the lead as a thread with no parent, with no need for `includeSubagents`. The lead built the script and its test. It saved a bundle, `RESULT.md`, two evidence files and `SAVED.md` into the bot's `results/`, and sent one `WORKER RESULT:` message. The bot took the result, settled the lead thread, and wrote one waiting line: remove, archive or keep, with its pick.
+- The owner in the lead thread: the test thread wrote one more wish into the lead thread. The lead changed the script, saved again and reported again. The bot took the second result, left the lead thread unsettled, and did not ask a second time.
+- Refused removal: on "remove the project", the bot handed one worker the brief. The worker passed the four checks, and the hook refused its call to `t3_project_delete`. It tried no other way, and line 1 of its result was the command. The bot gave the test thread the command `t3 project remove --force <project id> && rm -rf -- '<folder>'` and the steps in the app, said when the checks had passed, and wrote one waiting line.
+- "Done" too early: the test thread said "Done" and had run nothing. The bot found the project in `t3_project_list` and the folder on disk, said that both were still there, and kept the line.
+- Done: the test thread ran the command as the bot gave it, which removed the project with its thread and then the folder. On the next "done", the bot read `t3_project_list`, found no folder, closed the line, and logged `CLOSED` with what it read.
+
 ## What was not tested
 
 - A message typed by a person as the owner's word for a setup change or an approval, which is the `createdBy: user` case.
 - A bot that runs on Codex, or on any agent other than Claude Code.
-- Any T3 Code version other than 0.1.9, apart from the version 14, version 15 and version 16 tests, which ran on T3 Code 0.1.13.
-- The skill after the changes above, apart from the guard tests, the version 6 update tests, the finished project tests, the own thread tests, the version 9 tests, the version 10 tests, the version 11 tests, the version 12 tests, the version 13 tests, the version 14 tests, the version 15 tests and the version 16 tests.
+- Any T3 Code version other than 0.1.9, apart from the version 14, version 15, version 16 and version 17 tests, which ran on T3 Code 0.1.13.
+- The skill after the changes above, apart from the guard tests, the version 6 update tests, the finished project tests, the own thread tests, the version 9 tests, the version 10 tests, the version 11 tests, the version 12 tests, the version 13 tests, the version 14 tests, the version 15 tests, the version 16 tests and the version 17 tests.
 - The setup interview with the guard step.
 - The guard in a thread that a person made in the app. Every test thread was made through a T3 Code tool.
 - The guard in a Claude Code session outside T3 Code that has no `T3CODE_THREAD_ID`.
@@ -407,6 +416,7 @@ That a bot speaks at any hour again (version 16) was tested on 2026-12-03, with 
 - Under version 14: the same checks on T3 Code 0.1.9. There, the fields `hasMore` and `nextPosition`, and an update that leaves `freshSession` as it was, were read in the code and not run. A message typed by a person. A message from an agent on a linked machine. The rest of the skill on T3 Code 0.1.13: setup, the guard, the chief, the morning list, a project, a removal and the update of the rules.
 - Under version 15: a worker thread or a scratch file that is 7 days old. The test used 10 minutes. A bot with hundreds of old worker threads. A message from a linked environment: the test machine had none, and the first line that T3 Code 0.1.13 puts before such a message was read in the code. A lead that follows the final wording of its save steps: the lead in the test had an earlier one, and the test thread made the later saves by hand. The count task of "Version 15" in its final, shorter form. The last two changes to the cleanup step, which came after its last run: the change time of the entry itself, and a worker that waits. Evidence that cannot be got again. A project with more than one repository. A save of more than 20 MB, and evidence of more than 1 MB that cannot be got again. The cleanup question in the setup interview. A bot with no daily check-in. A worker or a lead on Codex. The same on T3 Code 0.1.9.
 - Under version 16: a message typed by a person. A weekly or a monthly check-in at night, and a break at night. A bots root with a chief. A bot with `Rules seen` below 15 that takes the version 16 rules. A check-in that its schedule starts at its own time: the test thread started each one. A model other than Claude Sonnet 5.5 for the test bot. The same on T3 Code 0.1.9.
+- Under version 17: a message typed by a person, in the bot's thread or in the lead thread. A refusal by a permission prompt of T3 Code or of the agent: the test used a hook. A removal where only the folder is left. The steps in the T3 Code app, which were read in the app's code and not clicked. A daily check-in while the line for a refused removal is open. A lead that still runs when the bot takes its result. A task with no code change that runs as a project. Three projects in flight at once. A bot with `Rules seen` below 16 that takes the version 17 rules. A lead or a worker on Codex. A model other than Claude Sonnet 5.5. The same on T3 Code 0.1.9.
 
 ## Rules version
 
