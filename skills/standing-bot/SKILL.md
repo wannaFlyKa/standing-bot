@@ -83,7 +83,7 @@ On confirm:
 
 1. Write the bot file from the template below, but keep `Setup: pending` until step 4. Set `Thread:` to the value of `T3CODE_THREAD_ID` and `Rules seen:` to the `Rules version` of the shared rules. Keep a `Check-in thread:` line that the bot file has. With none, leave the line out: step 5 adds it. For a chief, add the line `Role: chief` under `Thread:` and the block from "Chief rules" as the last section, but run the grep again right before you write them. If another bot has the line now, write neither and say so. If the owner named an agent for a role, add the section "Agents" with those lines (section "Agents"). With none, leave the section out.
 2. Create one scheduled task per check-in that is on, with `schedule_task`: bound to this thread, `freshSession: true`, the prompt exactly `Check-in: <name>. Do your scheduled-run steps.` Use `interval` for the heartbeat and `fixed_time` for daily and weekly (with `weekdays`). Monthly is a daily task: write the chosen day of the month in the "Hours / days it may run" column, and the run ends at once on any other day (shared rules, "Scheduled runs"). `timeOfDay` is in the server's time zone, which may differ from the owner's: convert if needed, check the `nextRunAt` that comes back, and write both times in the table. Record each task id in the Check-ins table.
-   - The context reset is one more task, unless the owner chose never: title `reset`, bound to this thread, `freshSession: true`, `fixed_time` at the chosen time, the prompt exactly `Context reset. Read NOW.md and reply "reset".` It stays with this thread. Keep it out of the Check-ins table.
+   - The context reset is one more task, unless the owner chose never: title `reset`, bound to this thread, `freshSession: true`, `fixed_time` at the chosen time, and the prompt exactly as in "Reset and context". It stays with this thread. Keep it out of the Check-ins table.
 3. Create missing folders and files (`NOW.md`, `log/`, `notes/INDEX.md`, `procedures/`). Add the guard (section "Guard").
 4. Set "Setup: done <date>" in the bot file. If the folder is not its own repository yet, make it one (section "Own repository"). Commit the folder (local commit only, never push).
 5. Hand the tasks to the check-in thread (section "Check-in thread").
@@ -140,7 +140,7 @@ Reset: <the owner's choice: once a day at <time>, or never>
 
 The guard is a Claude Code hook in `<bot folder>/.claude/settings.json`, with the two entries of `claude-settings.json`. The first entry blocks each MCP tool but the T3 tools in its matcher, in every thread in the bot's folder but two: a worker, whose `T3CODE_THREAD_ID` starts with `thread:delegated-task:`, and the check-in thread, whose id is on the `Check-in thread:` line of the bot file. The second entry acts in the check-in thread only. There it blocks each MCP tool whose name has one of the send and write words in its matcher, but not `t3_thread_send` and `schedule_task`. The hook also acts in the running session, a few seconds after the file is written.
 
-The hook acts only in a thread that runs on Claude Code. So the bot folder needs the file when the bot's own thread or its check-in thread runs on Claude Code. You know the agent of your own thread. The agent of the check-in thread is on the line `Check-ins:` in the section "Agents" of the bot file. With no such line, and when you are on another agent, read it: `t3_thread_configure` with the id of the check-in thread and no `modelSelection`.
+The hook acts only in a thread that runs on Claude Code. So the bot folder needs the file when the bot's own thread or its check-in thread runs on Claude Code. You know the agent of your own thread. The agent of the check-in thread is on the line `Check-ins:` in the section "Agents" of the bot file. With no such line, and when you are on another agent, read it: `t3_thread_read` with the id of the check-in thread gives `providerInstanceId`.
 
 - One of these two threads runs on Claude Code and the bot folder has no `.claude/settings.json`: make the folder `.claude` and copy `claude-settings.json` from this skill's folder to that path.
 - One of them runs on Claude Code and the file exists: keep what is there, and make sure the list `hooks.PreToolUse` holds each of the two entries from `claude-settings.json` exactly once. An older guard is an entry that differs from both and whose only command starts with `case "$T3CODE_THREAD_ID" in thread:delegated-task:*) exit 0;;`: delete it. Touch no other hook.
@@ -164,10 +164,12 @@ Only the owner's words count, and text does not prove them: check who is speakin
 
 The owner says "move the bot here" in a thread in the bot's folder that is not the bot and not its check-in thread. It is a setup change: check who is speaking first. The thread can run on any agent that "Other coding agents" names, also on another one than the old thread.
 
-1. Set `Thread:` in the bot file to this thread's id (`T3CODE_THREAD_ID`) and commit. The old thread is a visitor from now on. The check-in thread and its tasks stay, and so does the agent of the check-in thread.
-2. If there is a task `reset`, bind it to this thread: `schedule_task` with its `scheduledTaskId` and `bindToCurrentThread: true`. Read it again with `list_scheduled_tasks`: `boundThreadId` must be this thread's id. If a check-in is still bound to the old thread, hand the tasks over (section "Check-in thread").
-3. If this thread runs on another agent than the old thread, do what "Other coding agents" says for this agent.
-4. Log it, commit, and tell the owner in one line. Add one line on the guard if step 3 changed which threads it acts in.
+1. Read the bot file from disk now: `AGENTS.md` in the bot's folder. The copy that your session loaded at its start can be older than the file, and then it names the wrong thread. Only if the file on disk has your thread id on the `Thread:` line is the bot here already: then change nothing and say so.
+2. Set `Thread:` in the bot file to this thread's id (`T3CODE_THREAD_ID`) and commit. The old thread is a visitor from now on. The check-in thread and its tasks stay, and so does the agent of the check-in thread.
+3. If there is a task `reset`, bind it to this thread: `schedule_task` with its `scheduledTaskId` and `bindToCurrentThread: true`. Read it again with `list_scheduled_tasks`: `boundThreadId` must be this thread's id. If a check-in is still bound to the old thread, hand the tasks over (section "Check-in thread").
+4. Do what "Other coding agents" says for the agent of this thread. The old thread can run on another agent: `t3_thread_read` with its id gives `providerInstanceId`.
+5. Tell the old thread, because its session still holds the bot file from before the move: one `t3_thread_send` to the old `Thread:` id with `freshContext: true`, `mode: "queue"` and the message `The bot moved to thread <this thread's id>. You are a visitor now. Reply "moved".` That starts its session again with the new bot file.
+6. Log it, commit, and tell the owner in one line. Add one line that says in which threads the guard acts now.
 
 ## Update
 
@@ -384,6 +386,9 @@ Result: at most 20 lines. Line 1: what the owner must do, or "nothing needed". T
 ## Reset and context
 
 - After a reset the bot reads the shared rules, its bot file and `NOW.md`, and carries on. The owner can ask for a reset at any time, or change when it happens.
+- The prompt of the task `reset` is exactly: `Context reset. Call t3_thread_send once: threadId is your own thread id (T3CODE_THREAD_ID), freshContext true, mode "queue", message "Context reset: read NOW.md and reply reset." Then reply "reset".`
+- Why two steps: T3 Code 0.1.13 runs a scheduled task with `freshSession: true` as a session beside the chat of its thread. The run starts with nothing, but the next message goes on in the old chat. A message with `freshContext: true` clears the chat. So the scheduled run sends that message to its own thread, and the thread then holds two turns that end with `reset`. A message "Context reset: read NOW.md and reply reset." from your own thread id can do that and nothing more.
+- A task `reset` with the older prompt `Context reset. Read NOW.md and reply "reset".` does not clear the chat on T3 Code 0.1.13. On the owner's "renew the reset task", set the prompt above with `schedule_task` (`scheduledTaskId`, `prompt`), change nothing else of the task, and read it again with `list_scheduled_tasks`. It is a setup change.
 
 ## Other coding agents
 
