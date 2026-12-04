@@ -1,6 +1,6 @@
 ---
 name: standing-bot
-description: Set up, change or create a standing bot that lives in a T3 Code thread with its memory in a folder. Use when a bot file says "Setup pending", or when asked to "set up the bot", "new bot", "change the bot's goal", "change the check-in", "pause", "remove the bot", or "/standing-bot". Rules version 17.
+description: Set up, change or create a standing bot that lives in a T3 Code thread with its memory in a folder. Use when a bot file says "Setup pending", or when asked to "set up the bot", "new bot", "change the bot's goal", "change the check-in", "pause", "remove the bot", "/standing-bot", or "/skill:standing-bot". Rules version 17.
 ---
 
 # standing-bot
@@ -17,10 +17,12 @@ A bot is three things: a folder, a T3 Code project on that folder, and one long-
     results/                 what workers and leads hand in, with the evidence
     procedures/              step files for a check or a worker
     tmp/                     scratch, not in git, removed by age
-    .claude/settings.json    the guard, with Claude Code only
+    .claude/settings.json    the guard, for the threads on Claude Code
 ```
 
 The shared rules in `<bots root>/AGENTS.md` say how every bot behaves; their source is `shared-rules.md` in this skill's folder. The owner is the person the bot works for: the one who talks to it in its thread.
+
+This skill's folder is the folder of this SKILL.md. It also holds `shared-rules.md` and `claude-settings.json`. With Claude Code it is `${CLAUDE_SKILL_DIR}`. Pi and Codex do not fill in that name: they give the path of this SKILL.md, and its folder is the one. The skill is named `standing-bot`, or `standing-bot:standing-bot` as a Claude Code plugin. Its command is `/standing-bot` in Claude Code and `/skill:standing-bot` in Pi.
 
 ## Bots root
 
@@ -42,7 +44,7 @@ If `<bots root>/AGENTS.md` does not exist yet, check first. Write nothing until 
 Then:
 
 1. Create the bots root.
-2. Copy `shared-rules.md` from this skill's folder to `<bots root>/AGENTS.md` (`${CLAUDE_SKILL_DIR}/shared-rules.md`; a Codex reader takes the file beside this SKILL.md).
+2. Copy `shared-rules.md` from this skill's folder to `<bots root>/AGENTS.md`.
 3. Add `CLAUDE.md` as a symlink to `AGENTS.md`, and a `.gitignore` with the one line `tmp/`.
 4. Run `git init` in the bots root and make the first commit, named `Shared rules version <n>` with the `Rules version` of the file you copied. Never add a remote.
 
@@ -71,20 +73,21 @@ Questions, in this order:
    For each one that is on, ask what it should do in one line (for example "run procedures/check.md", "report against the key results").
    - context reset: when the chat of the bot's own thread is cleared. Default: once a day at 04:00 local time. Other choice: never (the agent's own compaction only).
    - cleanup: after how many days the daily check-in archives a finished worker thread, and after how many days it removes a scratch file in `tmp/`. Default: 7 days each. Off is a valid answer for each. With no daily check-in there is no cleanup.
-6. **May do without asking / must ask first.** Read out the default: it may read everything it can reach, write its own folder, and start workers; it must ask before any outward write (ticket, Slack, mail, publishing a change request) and before anything that cannot be undone. Ask what to add or remove.
-7. **Sources and tools.** What it should watch or read (queues, channels, mailboxes, dashboards, files). For each, check now that a tool for it is reachable, through a worker when the guard is on, and say plainly which are not.
-8. **Procedures.** For each check-in that runs a procedure: where the steps come from. If imported, a worker rewrites them into `procedures/<name>.md` for this environment (tool names, paths). Show the owner the list of changes, not the whole file.
-9. **Confirm.** Show the bot file as it will be written, in full. Change what the owner says. Then write.
+6. **Agents.** Ask this only in a thread on Pi. On Claude Code and Codex, leave it out unless the owner brings it up. On which agent and model the threads run that this bot starts: its workers, its project leads, its check-in thread, and a reviewer of a change (section "Agents"). Recommend none: each of them then runs on Pi with the model of this thread, and has the MCP servers that Pi has, not those of another agent. Ask it as one question.
+7. **May do without asking / must ask first.** Read out the default: it may read everything it can reach, write its own folder, and start workers; it must ask before any outward write (ticket, Slack, mail, publishing a change request) and before anything that cannot be undone. Ask what to add or remove.
+8. **Sources and tools.** What it should watch or read (queues, channels, mailboxes, dashboards, files). For each, check now that a tool for it is reachable, through a worker when the guard is on, and say plainly which are not.
+9. **Procedures.** For each check-in that runs a procedure: where the steps come from. If imported, a worker rewrites them into `procedures/<name>.md` for this environment (tool names, paths). Show the owner the list of changes, not the whole file.
+10. **Confirm.** Show the bot file as it will be written, in full. Change what the owner says. Then write.
 
 On confirm:
 
-1. Write the bot file from the template below, but keep `Setup: pending` until step 4. Set `Thread:` to the value of `T3CODE_THREAD_ID` and `Rules seen:` to the `Rules version` of the shared rules. Keep a `Check-in thread:` line that the bot file has. With none, leave the line out: step 5 adds it. For a chief, add the line `Role: chief` under `Thread:` and the block from "Chief rules" as the last section, but run the grep again right before you write them. If another bot has the line now, write neither and say so.
+1. Write the bot file from the template below, but keep `Setup: pending` until step 4. Set `Thread:` to the value of `T3CODE_THREAD_ID` and `Rules seen:` to the `Rules version` of the shared rules. Keep a `Check-in thread:` line that the bot file has. With none, leave the line out: step 5 adds it. For a chief, add the line `Role: chief` under `Thread:` and the block from "Chief rules" as the last section, but run the grep again right before you write them. If another bot has the line now, write neither and say so. If the owner named an agent for a role, add the section "Agents" with those lines (section "Agents"). With none, leave the section out.
 2. Create one scheduled task per check-in that is on, with `schedule_task`: bound to this thread, `freshSession: true`, the prompt exactly `Check-in: <name>. Do your scheduled-run steps.` Use `interval` for the heartbeat and `fixed_time` for daily and weekly (with `weekdays`). Monthly is a daily task: write the chosen day of the month in the "Hours / days it may run" column, and the run ends at once on any other day (shared rules, "Scheduled runs"). `timeOfDay` is in the server's time zone, which may differ from the owner's: convert if needed, check the `nextRunAt` that comes back, and write both times in the table. Record each task id in the Check-ins table.
    - The context reset is one more task, unless the owner chose never: title `reset`, bound to this thread, `freshSession: true`, `fixed_time` at the chosen time, the prompt exactly `Context reset. Read NOW.md and reply "reset".` It stays with this thread. Keep it out of the Check-ins table.
 3. Create missing folders and files (`NOW.md`, `log/`, `notes/INDEX.md`, `procedures/`). Add the guard (section "Guard").
 4. Set "Setup: done <date>" in the bot file. If the folder is not its own repository yet, make it one (section "Own repository"). Commit the folder (local commit only, never push).
 5. Hand the tasks to the check-in thread (section "Check-in thread").
-6. Tell the owner in at most 6 lines: what is on, when the next run is, what could not be reached, whether the guard is in place, and how to change anything ("just tell me").
+6. Tell the owner in at most 6 lines: what is on, when the next run is, what could not be reached, which threads the guard acts in, and how to change anything ("just tell me").
 
 If another bot or tool still runs the same checks elsewhere, say so and leave the new heartbeat **paused** (`enabled: false`) until the owner says to switch over.
 
@@ -137,13 +140,17 @@ Reset: <the owner's choice: once a day at <time>, or never>
 
 The guard is a Claude Code hook in `<bot folder>/.claude/settings.json`, with the two entries of `claude-settings.json`. The first entry blocks each MCP tool but the T3 tools in its matcher, in every thread in the bot's folder but two: a worker, whose `T3CODE_THREAD_ID` starts with `thread:delegated-task:`, and the check-in thread, whose id is on the `Check-in thread:` line of the bot file. The second entry acts in the check-in thread only. There it blocks each MCP tool whose name has one of the send and write words in its matcher, but not `t3_thread_send` and `schedule_task`. The hook also acts in the running session, a few seconds after the file is written.
 
-- The agent is Claude Code and the bot folder has no `.claude/settings.json`: make the folder `.claude` and copy `${CLAUDE_SKILL_DIR}/claude-settings.json`, the file beside this SKILL.md, to that path.
-- The agent is Claude Code and the file exists: keep what is there, and make sure the list `hooks.PreToolUse` holds each of the two entries from `claude-settings.json` exactly once. An older guard is an entry that differs from both and whose only command starts with `case "$T3CODE_THREAD_ID" in thread:delegated-task:*) exit 0;;`: delete it. Touch no other hook.
-- The agent is any other one: there is no guard. Write no hook.
+The hook acts only in a thread that runs on Claude Code. So the bot folder needs the file when the bot's own thread or its check-in thread runs on Claude Code. You know the agent of your own thread. The agent of the check-in thread is on the line `Check-ins:` in the section "Agents" of the bot file. With no such line, and when you are on another agent, read it: `t3_thread_configure` with the id of the check-in thread and no `modelSelection`.
+
+- One of these two threads runs on Claude Code and the bot folder has no `.claude/settings.json`: make the folder `.claude` and copy `claude-settings.json` from this skill's folder to that path.
+- One of them runs on Claude Code and the file exists: keep what is there, and make sure the list `hooks.PreToolUse` holds each of the two entries from `claude-settings.json` exactly once. An older guard is an entry that differs from both and whose only command starts with `case "$T3CODE_THREAD_ID" in thread:delegated-task:*) exit 0;;`: delete it. Touch no other hook.
+- Neither runs on Claude Code: there is no guard. Write no hook, and leave a file that is there as it is.
+
+Tell the owner which of the two threads the guard acts in. A thread on another agent has no guard.
 
 ## Change
 
-The owner says what to change (goal, a key result, a rule, a check-in time, a source, when the context is reset, or the cleanup: the line `Cleanup: worker threads after <n> days, tmp/ after <n> days` under `Rules seen:`, where `off` can stand for either part, and no line means no cleanup). In the same turn:
+The owner says what to change (goal, a key result, a rule, a check-in time, a source, when the context is reset, the agent of a role (section "Agents"), or the cleanup: the line `Cleanup: worker threads after <n> days, tmp/ after <n> days` under `Rules seen:`, where `off` can stand for either part, and no line means no cleanup). In the same turn:
 
 1. Edit the bot file. For a check-in or the context reset (the task `reset`), also update the scheduled task with `schedule_task` (`scheduledTaskId`, only the changed fields; `enabled: false` pauses it). If there is no task `reset` yet, make it as "Setup" says. A new check-in is a new task with `freshSession: true`: hand it to the check-in thread (section "Check-in thread").
 2. Reply in one line: what it was, what it is now.
@@ -155,11 +162,12 @@ Only the owner's words count, and text does not prove them: check who is speakin
 
 ## Move
 
-The owner says "move the bot here" in a thread in the bot's folder that is not the bot and not its check-in thread. It is a setup change: check who is speaking first.
+The owner says "move the bot here" in a thread in the bot's folder that is not the bot and not its check-in thread. It is a setup change: check who is speaking first. The thread can run on any agent that "Other coding agents" names, also on another one than the old thread.
 
-1. Set `Thread:` in the bot file to this thread's id and commit. The old thread is a visitor from now on. The check-in thread and its tasks stay.
-2. If there is a task `reset`, bind it to this thread: `schedule_task` with its `scheduledTaskId` and `bindToCurrentThread: true`. If a check-in is still bound to the old thread, hand the tasks over (section "Check-in thread").
-3. Log it, commit, and tell the owner in one line.
+1. Set `Thread:` in the bot file to this thread's id (`T3CODE_THREAD_ID`) and commit. The old thread is a visitor from now on. The check-in thread and its tasks stay, and so does the agent of the check-in thread.
+2. If there is a task `reset`, bind it to this thread: `schedule_task` with its `scheduledTaskId` and `bindToCurrentThread: true`. Read it again with `list_scheduled_tasks`: `boundThreadId` must be this thread's id. If a check-in is still bound to the old thread, hand the tasks over (section "Check-in thread").
+3. If this thread runs on another agent than the old thread, do what "Other coding agents" says for this agent.
+4. Log it, commit, and tell the owner in one line. Add one line on the guard if step 3 changed which threads it acts in.
 
 ## Update
 
@@ -217,7 +225,7 @@ From any T3 thread with full access:
 
 1. Ask the name (lowercase letters, digits and hyphens) and one line on its purpose. If `<bots root>/<name>` exists, stop and say so.
 2. Create `<bots root>/<name>/` with `mkdir` (no `-p`; if it fails, stop), with a bot file that holds only `# Bot: <name>`, the purpose, and `Setup: pending`. Add `CLAUDE.md` as a symlink to `AGENTS.md`. Make the folder its own repository (section "Own repository").
-3. Create a T3 project on that folder (`t3_project_create`, title `bot-<name>`) and one thread in it titled `<name>` (`t3_thread_launch`) with the message `Set up.` Give it the same runtime mode as the other bots, or as this thread when it is the first bot.
+3. Create a T3 project on that folder (`t3_project_create`, title `bot-<name>`) and one thread in it titled `<name>` (`t3_thread_launch`) with the message `Set up.` Give it the same runtime mode as the other bots, or as this thread when it is the first bot. It starts on the agent and model of this thread. If the owner names another agent for the bot, pass it as `modelSelection` (section "Agents" says where the ids come from).
 4. Give the owner the thread link. Setup continues there.
 
 ## Own repository
@@ -233,12 +241,32 @@ If git says that another process holds a lock, wait and run the same command aga
 
 The scheduled tasks of a bot are bound to its check-in thread, so a check-in leaves nothing in the bot's own thread. T3 Code binds a task only to the thread that asks for it. So the bot makes the tasks in its own thread, and the check-in thread takes them:
 
-1. If the bot file has no `Check-in thread:` line: make the thread with `t3_thread_launch` in this project, with the title `<bot> check-ins` and no message. Write its id on the line `Check-in thread:` under `Thread:` and commit.
+1. If the bot file has no `Check-in thread:` line: make the thread with `t3_thread_launch` in this project, with the title `<bot> check-ins` and no message. If the section "Agents" of the bot file has a line `Check-ins:`, pass its agent and model as `modelSelection`. With no such line the thread starts on the agent and model of this thread. Write its id on the line `Check-in thread:` under `Thread:` and commit.
 2. A task with `freshSession: false`: update it with `schedule_task` (`scheduledTaskId`, `freshSession: true`) and read it again with `list_scheduled_tasks`. Only if it still says `false`, which T3 Code 0.1.9 does: make a new task with the same title, prompt, schedule and `enabled`, and with `freshSession: true`. Write its id in the Check-ins table, then delete the old task.
 3. Send the check-in thread this message with `t3_thread_send`: `Take the check-ins: call schedule_task with bindToCurrentThread true for each of these scheduledTaskIds: <the ids of the check-ins in the Check-ins table>.` Leave the task `reset` out of it.
 4. The task `reset` stays with the bot's thread. If there is none and "Context" does not say never, make it as "Setup" says, at the time that "Context" gives. For "at the daily check-in" from older rules that is the schedule of the daily task. For "at every check-in" from older rules it is once a day at 04:00 local time: tell the owner. Write the time of the task on the "Context" line.
 
 Never delete or archive the check-in thread: its tasks would stop.
+
+The check-in thread need not run on the agent of the bot's own thread. It can stay on Claude Code, with its guard and its MCP tools, while the bot's own thread runs on Pi. Its agent changes only on the owner's word (section "Agents"). A move of the bot's own thread leaves it as it is.
+
+## Agents
+
+A thread that a bot starts runs on the agent and model of the thread that starts it, unless the call names another. So a worker of a bot on Pi runs on Pi. The bot file can name the agent and model of a role, in a section "Agents" after "Context". The section is optional, and so is each line in it. With no line for a role, nothing changes for that role. Whoever writes a line copies it from this block, as it is, with the values filled in:
+
+```markdown
+## Agents
+- Worker: `<provider instance id>`, `<model id>`. Each `delegate_task` from a thread in this folder passes them as `target` (`providerInstanceId`, `model`).
+- Lead: `<provider instance id>`, `<model id>`. Each `t3_thread_launch` of a project lead passes them as `modelSelection` (`instanceId`, `model`).
+- Check-ins: `<provider instance id>`, `<model id>`. The check-in thread runs on them.
+- Review: `<provider instance id>`, `<model id>`, for <which changes, in the owner's words>. The brief of a lead for such a change gets the line `Review:` from the skill's section "Project brief". If you cannot tell from the owner's words for a task whether this line is for it, it is.
+- A role with no line runs on the agent and model of the thread that starts it. If T3 Code refuses the agent or the model of a line, or a thread fails at its start because of them, start nothing on another one, and tell the owner.
+```
+
+- The values come from `orchestrator_capabilities`: the `providerInstanceId` of a provider and the `id` of one of its models, written as that tool gives them. For "Claude Code", "Codex" or "Pi", take the provider whose `displayName` or `driverKind` fits, and check that `canRunChildTask` is true. A model of Pi on Bedrock has the `global.` prefix in its id, as in `amazon-bedrock/global.anthropic.claude-fable-5-2`.
+- If the owner names an agent and no model, show the models of that agent and ask which one. Guess no model.
+- A line is a setup change (section "Change"): only on the owner's word, and committed in the same turn. `Worker`, `Lead` and `Review` hold from the next start.
+- `Check-ins`, when the check-in thread exists: also set that thread with `t3_thread_configure` (its thread id, and `modelSelection` with `instanceId` and `model`). If a guard refuses the call, one worker makes it. Then do "Guard" again. Each run of that thread is a fresh session, so the next check-in runs on the new agent.
 
 ## Chief rules
 
@@ -280,6 +308,7 @@ Where: <repository, if the task has one; workspace folder>
 Bot folder: <full path of the bot's folder>
 Limits: <what not to touch; time or size limit if the owner gave one>
 The owner's words, quoted: "<the instruction>"
+Review: <only when the section "Agents" of the bot file has a line `Review:` and this task is one of its changes; else leave this line out> before you report, have one child review your change: `delegate_task` with the role `review` and the `target` `<provider instance id>`, `<model id>`. Give it the goal and where the change is. Fix what it finds, or say why not. Your result says what it found.
 
 How (steps 1 to 4 are for a task that changes code):
 1. Check out what you need. Build before you change anything.
@@ -321,7 +350,7 @@ Then:
 5. Do check 2 again. Delete the T3 project with its threads (`t3_project_delete` with `force`). The folder stays on disk. If the project is still there, stop.
 6. Remove the folder by that one full path, with no wildcard.
 7. Verify: the project id is gone (`t3_project_read`), the folder is gone, and each project and folder with a similar name is as it was before.
-8. List, do not delete, anything else the project left outside its folder. With Claude Code that includes its session files: a folder under `~/.claude/projects` named after the path.
+8. List, do not delete, anything else the project left outside its folder. That includes the session files of its agent: a folder named after the path, under `~/.claude/projects` with Claude Code and under `~/.pi/agent/sessions` with Pi.
 
 If check 2 in step 5 cannot be done again, stop as for a failed check. If `t3_project_delete` in step 5 or the removal of the folder in step 6 is refused (a guard or a permission): stop, and try no other tool or command for it. Line 1 of your result is then `Refused: the owner must run` and the exact command for what is left: `t3 project remove --force <id> && rm -rf -- <full path>`, with the path quoted as one shell argument, or only the second part when the project is gone. On a machine without the `t3` command, the steps in the T3 Code app take the place of the first part: Settings, Projects, <title>, "Remove project". Say that every check passed, and at what time.
 
@@ -347,7 +376,7 @@ Then:
 5. Delete the scheduled tasks (`delete_scheduled_task`), then the T3 project with its threads (`t3_project_delete` with `force`). If the project is still there, stop.
 6. Remove the folder by that one full path, with no wildcard. In the bots root, take the line `/<bot>/` out of `.gitignore` and commit only that file as `<bot>: removed`.
 7. Verify: the project id is gone (`t3_project_read`), the folder is gone, and each other bot folder and project is as it was before.
-8. List, do not delete, what the bot left elsewhere: the projects from step 3 that still exist, and with Claude Code its session files, a folder under `~/.claude/projects` named after the path.
+8. List, do not delete, what the bot left elsewhere: the projects from step 3 that still exist, and the session files of its agents: a folder named after the path, under `~/.claude/projects` with Claude Code and under `~/.pi/agent/sessions` with Pi.
 
 Result: at most 20 lines. Line 1: what the owner must do, or "nothing needed". Then: what was removed, what open state was dropped, what was left.
 ```
@@ -358,4 +387,14 @@ Result: at most 20 lines. Line 1: what the owner must do, or "nothing needed". T
 
 ## Other coding agents
 
-To move a bot to another agent, change the thread's provider in T3. Check after the move that the agent loads `AGENTS.md` from the folder and its parent, and that it has a worker tool and a scheduling tool; where it has not, say so instead of working around it. Codex loads `AGENTS.md` only inside the bot folder's repository: for a bot on Codex, add this line under `Rules seen:` in the bot file: ``Shared rules: `../AGENTS.md`. If you do not have its heading `# Rules for every bot in this folder`, read that file now, before anything else.`` The guard works with Claude Code only: after a move to another agent, tell the owner that there is no guard. After a move to Claude Code, add it (section "Guard").
+To move a bot to another agent, change the provider of its thread in T3 Code, or make a new thread on that agent in the bot's project and say "move the bot here" there (section "Move"). Check after the move that the agent loads `AGENTS.md` from the folder and its parent, and that it has a worker tool and a scheduling tool; where it has not, say so instead of working around it. The check-in thread and the workers keep their own agent (section "Agents").
+
+- Claude Code: after a move to it, add the guard (section "Guard").
+- Codex: it loads `AGENTS.md` only inside the bot folder's repository. For a bot on Codex, add this line under `Rules seen:` in the bot file: ``Shared rules: `../AGENTS.md`. If you do not have its heading `# Rules for every bot in this folder`, read that file now, before anything else.`` There is no guard in a thread on Codex: tell the owner.
+- Pi (pi.dev):
+  - Pi loads `AGENTS.md` from the bot's folder and from each folder above it, so it needs no extra line in the bot file. Check it once: you have the heading `# Rules for every bot in this folder` and you did not read a file for it.
+  - Pi reads this skill from `~/.pi/agent/skills/`, from `~/.agents/skills/` or from a Pi package, and not from the plugin folder of Claude Code. A worker on Claude Code reads the copy that Claude Code has. If an "Update" worker finds nothing newer while your copy names a newer rules version, the two copies differ: tell the owner to update the skill for each agent.
+  - A thread that a Pi thread starts runs on Pi with the same model, unless the call names another agent (section "Agents").
+  - Pi has no question tool in T3 Code unless a Pi package brings one. Ask the setup questions in the chat, one in each turn.
+  - There is no guard in a thread on Pi, and Pi asks nobody before a tool call. After a move to Pi, tell the owner that this thread has no guard. Leave `.claude/settings.json` as it is: it still acts in each thread of the bot that runs on Claude Code. Rule 1 of "How you work" holds all the same: what the guard would refuse goes to a worker.
+  - Write nothing under `<bot folder>/.pi/`. T3 Code loads nothing from there until the owner trusts the folder.

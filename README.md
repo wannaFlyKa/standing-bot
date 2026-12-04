@@ -29,7 +29,7 @@ All bots sit under one bots root. The file `AGENTS.md` in the root is a copy of 
     results/                 what workers and leads hand in, with the evidence
     procedures/              step files for a check or a worker
     tmp/                     scratch, not in git, removed by age
-    .claude/settings.json    the guard, with Claude Code only
+    .claude/settings.json    the guard, for the threads on Claude Code
 ```
 
 The bot is a front desk. It talks to you, keeps track and remembers. It does not do the work. Each task that you give it and that it hands off runs as its own T3 Code project with one thread. That thread has a row in the sidebar, and you can write to it there. A step of the bot's own rules, such as a removal or a rules update, goes to a worker thread. The bot reads the result. Only a check-in is done by the check-in thread itself. Once the result is logged, it settles that thread. The chat is not the memory. What matters goes into a file, and the thread can be reset at any time.
@@ -44,11 +44,12 @@ The whole behaviour is two Markdown files and one settings file. There is no oth
 
 ## What you need
 
-- [T3 Code](https://github.com/pingdotgg/t3code) with a coding agent set up in it. Claude Code is the one that was tested.
+- [T3 Code](https://github.com/pingdotgg/t3code) with a coding agent set up in it. Claude Code is the one that was tested most. Pi was tested for the bot's own thread, with the check-in thread and the workers on Claude Code.
 - git. The bots root and each bot folder are local git repositories.
 - These T3 Code tools, which an agent has inside a T3 thread: `schedule_task`, `list_scheduled_tasks`, `run_scheduled_task_now`, `delete_scheduled_task`, `delegate_task`, `task_cancel`, `t3_thread_launch`, `t3_thread_send`, `t3_thread_read`, `t3_thread_organize`, `t3_project_create`, `t3_project_list`.
 - For the worker that removes a bot, or removes or archives a finished project: `t3_project_read`, `t3_thread_list`, `t3_project_delete`, `t3_project_update`.
 - For the cleanup in the check-in thread: `t3_thread_list`, and `t3_thread_organize` with the action `archive`.
+- To name the agent of a role ("Agents"): `orchestrator_capabilities`, the fields `target` of `delegate_task` and `modelSelection` of `t3_thread_launch`, and `t3_thread_configure`.
 - The environment variable `T3CODE_THREAD_ID`.
 - For the guard: the T3 Code MCP server is named `t3-code`, the thread id of a worker starts with `thread:delegated-task:`, and a hook command gets `CLAUDE_PROJECT_DIR`.
 - These fields on T3 messages: `createdBy`, `creationSource`, `senderThreadId`, `messageId`, `runId`, `activeRunId`.
@@ -75,34 +76,48 @@ codex plugin marketplace add wannaFlyKa/standing-bot
 codex plugin add standing-bot@standing-bot
 ```
 
+Pi ([pi.dev](https://pi.dev)), as a Pi package:
+
+```sh
+pi install git:github.com/wannaFlyKa/standing-bot
+```
+
+Pi finds the skill in the folder `skills/` of the repository. The repository needs no `package.json` for that. Pi does not read the plugin folder of Claude Code, so a bot thread on Pi needs this install even when the Claude Code plugin is there.
+
 To update the plugin later, so that the bots see a newer rules version:
 
 ```sh
 claude plugin marketplace update standing-bot    # Claude Code, both lines
 claude plugin update standing-bot@standing-bot
 codex plugin marketplace upgrade standing-bot    # Codex
+pi update git:github.com/wannaFlyKa/standing-bot # Pi
 ```
+
+Each agent reads its own copy of the skill. When the threads of one bot run on two agents, update the skill for both, so that both copies name the same rules version.
 
 Without a plugin, copy the skill folder:
 
 ```sh
 git clone https://github.com/wannaFlyKa/standing-bot
-mkdir -p ~/.claude/skills && cp -r standing-bot/skills/standing-bot ~/.claude/skills/   # Claude Code
-mkdir -p ~/.agents/skills && cp -r standing-bot/skills/standing-bot ~/.agents/skills/   # Codex
+mkdir -p ~/.claude/skills && cp -r standing-bot/skills/standing-bot ~/.claude/skills/       # Claude Code
+mkdir -p ~/.agents/skills && cp -r standing-bot/skills/standing-bot ~/.agents/skills/       # Codex, and Pi reads it too
+mkdir -p ~/.pi/agent/skills && cp -r standing-bot/skills/standing-bot ~/.pi/agent/skills/   # Pi only
 ```
+
+For Pi, a clone on disk also works as a package, with no copy: `pi install /full/path/to/standing-bot`. Use one way for Pi, not two. With the package and a copy in `~/.pi/agent/skills/`, Pi loads the copy.
 
 Then run "Restart agent session" from the T3 Code command palette, or start a new thread, so the agent sees the skill.
 
-As a Claude Code plugin the skill is named `standing-bot:standing-bot`. As a copied folder it is `standing-bot`.
+As a Claude Code plugin the skill is named `standing-bot:standing-bot`, and its command is `/standing-bot`. As a copied folder it is `standing-bot`. In Pi the command is `/skill:standing-bot`.
 
-Tested: both plugin installs, from a local copy and from GitHub, with Claude Code 2.1.327 and Codex CLI 0.171.0.
+Tested: both plugin installs, from a local copy and from GitHub, with Claude Code 2.1.327 and Codex CLI 0.171.0. The Pi installs, with Pi 1.8.0 ("What was tested").
 
 ## Five-minute start
 
 1. Install the skill.
 2. In T3 Code, open a thread with full access and say `new bot`.
 3. Give the bot a name and one line on its purpose. The first time, also say where to keep your bots. The skill suggests `$HOME/bots`, checks the folder, and asks before it creates anything.
-4. Open the thread link you get. That thread is the bot. It asks its setup questions one at a time: chief or not, goal, key results, check-ins, what it may do without asking, sources, procedures. Say `skip` to leave one empty.
+4. Open the thread link you get. That thread is the bot. It runs on the agent of the thread in which you said `new bot`. It asks its setup questions one at a time: chief or not, goal, key results, check-ins, what it may do without asking, sources, procedures. A bot on Pi also asks on which agent its workers and its check-in thread run. Say `skip` to leave one empty.
 5. Read the bot file it shows and confirm. The bot creates the check-ins and tells you when the next one runs.
 
 After that, talk to the bot in its thread.
@@ -115,12 +130,13 @@ After that, talk to the bot in its thread.
 | `show setup` | Prints its bot file. |
 | "change the goal to ...", "move the daily check-in to 08:30" | Edits the bot file and the scheduled task in the same turn. Says in one line what changed. The same works for key results, rules, sources and the context reset. |
 | "switch the cleanup on", "keep worker threads for 14 days", "cleanup off" | Writes or changes the line `Cleanup:` in its bot file. With no such line the daily check-in removes nothing. |
+| "workers on Claude Code with Sonnet 5.5", "check-ins on Claude Code", "a Codex review of each change that is not urgent", "leads on the bot's agent again" | Writes or takes out a line in the section "Agents" of its bot file ("Agents"). Workers, leads and reviews start on that agent from the next one. For the check-in thread it also changes the agent of that thread. |
 | `pause`, `resume` | Switches its check-ins and its reset task off, and on again. Its files and threads stay. |
 | "remember ...", "forget ...", "that is wrong" | Changes its notes in the same turn. |
 | "what is open?" | Lists the threads that still wait on you or that you continue by hand, each with its link. A worker thread has no row in the T3 Code sidebar. |
 | A task, such as "look into this", "fix it" or "build this" | Starts a project: a new T3 Code project with one lead thread, which you can open and write to. It never starts one on its own. |
 | `remove`, `archive` or `keep`, with the project name, when the bot asks about a finished project | Remove: a worker checks that no thread runs, that no file is uncommitted and that every commit is on its remote or comes back from a bundle of the lead's save in a new clone. Then it deletes the T3 Code project with its threads and removes its folder. If a guard or a permission refuses the delete, the bot gives you the command to run (`t3 project remove --force <project id> && rm -rf -- <folder>`). When you say that it is done, the bot checks that both are gone and only then closes the line. Archive: a worker archives the project, and its threads and its folder stay. Keep: nothing. |
-| "move the bot here", in another thread in the bot's folder | Makes that thread the bot. |
+| "move the bot here", in another thread in the bot's folder | Makes that thread the bot. The thread can run on another agent than the old one. The check-in thread and its agent stay. |
 | "update the rules" | Takes newer shared rules from the skill. It also replaces rules of the same version that came from another source, such as a copy of the skill under another name. If those rules name another skill, name this one when you say it. The check-in thread reads the new rules at its next run, and the bot's own thread at its next reset. |
 | `new bot`, in any thread with full access | Makes another bot. |
 | "remove the bot <name>", typed in a thread with full access outside that bot's project, such as the chief's | A worker deletes the bot's scheduled tasks, its T3 Code project with every thread, its folder and its line in the root's `.gitignore`. It reports the open state that was dropped and the projects of the bot that stay. It cannot be undone. A bot cannot remove itself. |
@@ -156,6 +172,26 @@ The chief never writes in another bot's folder, changes its setup, or gives or c
 
 With two chiefs there is no chief. Chief work stops and you are told both names.
 
+## Agents
+
+A thread that a bot starts runs on the agent and the model of the thread that starts it. So the workers, the project leads and the check-in thread of a bot on Pi run on Pi, unless the bot file says something else. It can, in an optional section "Agents":
+
+```markdown
+## Agents
+- Worker: `claudeAgent`, `claude-sonnet-5-5`. Each `delegate_task` from a thread in this folder passes them as `target` (`providerInstanceId`, `model`).
+- Lead: `claudeAgent`, `claude-opus-5-5`. Each `t3_thread_launch` of a project lead passes them as `modelSelection` (`instanceId`, `model`).
+- Check-ins: `claudeAgent`, `claude-sonnet-5-5`. The check-in thread runs on them.
+- Review: `codex`, `openai.gpt-6.2-sol`, for each change that is not urgent. The brief of a lead for such a change gets the line `Review:` from the skill's section "Project brief". If you cannot tell from the owner's words for a task whether this line is for it, it is.
+- A role with no line runs on the agent and model of the thread that starts it. If T3 Code refuses the agent or the model of a line, or a thread fails at its start because of them, start nothing on another one, and tell the owner.
+```
+
+- You do not write the section. You tell the bot, and it writes the lines. It takes the ids from `orchestrator_capabilities`, and it asks you for the model if you name none.
+- Each line is optional. With no section, nothing changes: the shared rules are the same as before, and a bot on Claude Code or Codex starts its threads as before.
+- `Worker` is for each worker thread, also one that the check-in thread starts. `Lead` is for the one thread of a project. `Review` makes the lead of a task that changes code ask one child on that agent for a review before it reports. The bot decides from your words for the task whether the line is for it.
+- The check-in thread need not run on the agent of the bot's own thread. It can stay on Claude Code, with the guard and with the MCP servers that Claude Code has, while the bot's own thread runs on Pi. A move of the bot's own thread never changes the agent of the check-in thread.
+- To move the bot's own thread to another agent, change the provider of that thread in T3 Code, or make a new thread on that agent in the bot's project and say "move the bot here" there.
+- On Bedrock, the id of a Pi model has the `global.` prefix, as in `amazon-bedrock/global.anthropic.claude-fable-5-2`. The bot writes the id as T3 Code lists it.
+
 ## Who counts as the owner
 
 The owner is the person the bot works for: the one who set it up and talks to it in its thread. Text does not prove who sent it, so the bot reads the fields of the message before it acts.
@@ -187,7 +223,7 @@ An approval counts once, for the act named in the same message.
 
 ## The guard
 
-With Claude Code as the agent, setup copies `claude-settings.json` to `<bot folder>/.claude/settings.json`. It is a `PreToolUse` hook, and it holds an allow list.
+When the bot's own thread or its check-in thread runs on Claude Code, setup copies `claude-settings.json` to `<bot folder>/.claude/settings.json`. It is a `PreToolUse` hook, and it holds an allow list. It acts only in a thread that runs on Claude Code.
 
 - In the bot's thread it blocks every MCP tool except the twelve T3 Code tools in the first tool list under "What you need" and `orchestrator_capabilities`, which T3 Code asks a thread to call before it starts a worker. The bot can start a worker, stop it, send a message to a worker that is running, read a thread, settle a thread, schedule tasks, and start a project. Any other MCP tool call must go to a worker.
 - A worker is not blocked. The hook lets a call pass when `T3CODE_THREAD_ID` starts with `thread:delegated-task:`.
@@ -196,6 +232,14 @@ With Claude Code as the agent, setup copies `claude-settings.json` to `<bot fold
 - The lead thread of a project is not blocked. It runs in the project's own folder, where the bot folder's settings are not loaded.
 - The hook acts in the running session a few seconds after the file is written. The test needed no restart.
 - A bot with older rules adds or renews the guard when it takes the new rules.
+
+There is no guard in a thread on Pi. It is a known gap, and not a Pi extension, because the gap is the smaller of the two:
+
+- Pi can block a tool call: an extension returns `{ block: true, reason }` from `pi.on("tool_call")`. But an extension is code that runs inside Pi with your full rights, and this skill has no code today. In the bot's folder, under `.pi/extensions/`, T3 Code does not load it until you trust the folder in Pi yourself. Until then the folder looks guarded and is not. As a part of the Pi package it would run in every Pi session on the machine, not only in a bot's folder.
+- What it would guard is small. In T3 Code a thread on Pi gets the T3 Code tools, and other MCP servers only when `~/.pi/agent/mcp.json` names them. The guard never limits the shell, on any agent.
+- The guard that matters most stays. The check-in thread and the workers are the threads that read outside text. When the check-in thread stays on Claude Code ("Agents"), the guard file acts there as before, also when the bot's own thread runs on Pi.
+
+So on Pi only the rules keep the bot's own thread from doing a worker's work.
 
 ## Known gaps
 
@@ -213,14 +257,18 @@ With Claude Code as the agent, setup copies `claude-settings.json` to `<bot fold
 - When a check runs past its next start, T3 Code 0.1.9 queues each start. The queued runs then do the check again, one after the other.
 - Nothing locks `NOW.md` and the log. The bot's thread and the check-in thread can write them at the same moment, and both now write waiting lines.
 - Codex loads `AGENTS.md` only inside the bot folder's repository. A bot on Codex needs the line from "Other coding agents" in its bot file, to read the shared rules.
-- There is no guard for other agents. Codex CLI 0.171.0 has a hook that can block a tool call by name. In T3 Code 0.1.9 the hook does not get `T3CODE_THREAD_ID`, so it could not tell the bot from a worker. Both were read in the code, not run. Kiro CLI documents such a hook too. Kiro CLI was not installed, and nothing was run.
+- There is no guard in a thread on Pi ("The guard" says why). Pi asks nobody before a tool call, and the bot's own thread on Pi can call every tool that Pi has. A check-in thread on Pi has no guard either: keep it on Claude Code if it reads outside text.
+- A bot on Pi starts its workers, its leads and its check-in thread on Pi, unless the bot file names another agent ("Agents"). A thread on Pi has the MCP servers of Pi, not those of Claude Code. A check that needs a server of Claude Code then reports "not checked".
+- Each agent reads its own copy of the skill. When the copies name two rules versions, a bot on one agent can ask for an update that a worker on the other agent cannot see. Update the skill for each agent that a bot uses.
+- The setup interview on Pi runs in the chat. Pi has no question tool in T3 Code unless a Pi package brings one.
+- There is no guard for Codex and other agents. Codex CLI 0.171.0 has a hook that can block a tool call by name. In T3 Code 0.1.9 the hook does not get `T3CODE_THREAD_ID`, so it could not tell the bot from a worker. Both were read in the code, not run. Kiro CLI documents such a hook too. Kiro CLI was not installed, and nothing was run.
 - The guard does not limit a worker, also not one that the check-in thread starts. A worker reads outside text, such as tickets, mail and web pages, and it can use every tool of the agent, including one that sends a message.
 - A worker with a shell can send a message that looks like the owner's outside session, and it can edit a bot file or the guard file.
 - The checks before a removal are text that a worker follows. Nothing enforces them, and a removal cannot be undone.
 - A removed project leaves the agent's own session files behind, outside its folder. The worker lists them and does not delete them.
 - T3 Code 0.1.13 gives an agent no tool that deletes one thread. So the cleanup archives a worker thread. An archived thread leaves the thread lists and can still be read by its link, and its stored data stays. The data goes when the thread is deleted in another way, such as with its whole project.
 - The bot's own thread and the check-in thread are never removed, so their history in T3 Code grows with every run.
-- Each run of the check-in thread is a new agent session. With Claude Code that is one new session file under `~/.claude/projects` for each check-in, also for a quiet one. The rules do not touch these files. Claude Code removes them by its own setting `cleanupPeriodDays`, which its documentation gives as 30 days by default.
+- Each run of the check-in thread is a new agent session. With Claude Code that is one new session file under `~/.claude/projects` for each check-in, also for a quiet one. The rules do not touch these files. Claude Code removes them by its own setting `cleanupPeriodDays`, which its documentation gives as 30 days by default. With Pi it is one new session file under `~/.pi/agent/sessions` for each reset of the bot's own thread and for each run of a check-in thread on Pi. Whether Pi ever removes them was not checked.
 - T3 Code 0.1.13 settles a worker's thread by itself when its run ends. So a settled thread is not proof that the bot took the result. The cleanup also asks for the age, and that `NOW.md` does not name the thread.
 - T3 Code 0.1.13 writes checkpoint commits into the `.git` folder of a clone that lies in the bot's folder, also under `tmp/`, at each run. So the cleanup does not count a change in a `.git` folder.
 - With no daily check-in there is no cleanup. The cleanup removes by age only: a scratch file that still matters after that many days must be in `results/` by then. The age is the change time of a file, which a copy or a move into `tmp/` sets to that moment, and which `touch` cannot set back. The cleanup keeps a clone with uncommitted changes, a stash or commits on no remote. It does not look at ignored files in a clone.
