@@ -440,7 +440,7 @@
 <section id="start">
   <div class="eyebrow">04 / Start</div>
   <h2>Five minutes to a first bot</h2>
-  <p class="intro">You need T3 Code with a coding agent set up in it. Claude Code is the one that was tested.</p>
+  <p class="intro">You need T3 Code with a coding agent set up in it. Claude Code is the one that was tested most. The bot's own thread also runs on Pi.</p>
 
   <div class="cmd">
     <button class="copy" type="button" data-copy="install">Copy</button>
@@ -453,7 +453,7 @@
     <div><span class="n">And</span><b>Answer its questions</b><p>The bot asks for its goal, key results, check-ins and limits, one question at a time. Then it tells you when the next check-in runs.</p></div>
   </div>
 
-  <p class="more">The Codex install and the full guide are in the <a href="https://github.com/wannaFlyKa/standing-bot#readme">README</a>.</p>
+  <p class="more">The Codex and Pi installs and the full guide are in the <a href="https://github.com/wannaFlyKa/standing-bot#readme">README</a>.</p>
 </section>
 
 <section id="status">
@@ -461,7 +461,8 @@
   <h2>Where it stands</h2>
   <p class="intro">This is an early release. Here is what was tested and what was not.</p>
   <ul class="status">
-    <li><span class="pill ok">Tested</span><span>With Claude Code as the agent, inside T3 Code 0.1.9. Install from GitHub works for Claude Code and Codex.</span></li>
+    <li><span class="pill ok">Tested</span><span>With Claude Code as the agent, inside T3 Code 0.1.9. Install from GitHub works for Claude Code, Codex and Pi.</span></li>
+    <li><span class="pill ok">Tested</span><span>A bot whose own thread runs on Pi 1.8.0, inside T3 Code 0.1.13, with its check-in thread and its worker on Claude Code. A thread on Pi has no guard.</span></li>
     <li><span class="pill no">Not yet</span><span>Other agents. A bot that runs on Codex is not tested.</span></li>
     <li><span class="pill no">Not yet</span><span>Other versions of T3 Code. The tests ran on T3 Code 0.1.9, and the tests of the four newest changes on T3 Code 0.1.13.</span></li>
     <li><span class="pill note">For now</span><span>T3 Code is the only host. Other hosts may come later, for example the Claude Code desktop app on its own.</span></li>
