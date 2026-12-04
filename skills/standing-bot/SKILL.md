@@ -259,15 +259,17 @@ A thread that a bot starts runs on the agent and model of the thread that starts
 ```markdown
 ## Agents
 - Worker: `<provider instance id>`, `<model id>`. Each `delegate_task` from a thread in this folder passes them as `target` (`providerInstanceId`, `model`).
-- Lead: `<provider instance id>`, `<model id>`. Each `t3_thread_launch` of a project lead passes them as `modelSelection` (`instanceId`, `model`).
+- Lead: `<provider instance id>`, `<model id>`, for <which tasks, in the owner's words>. The `t3_thread_launch` of the lead of such a task passes them as `modelSelection` (`instanceId`, `model`). Its brief says: "<the owner's words for such a lead, or leave this sentence out>"
 - Check-ins: `<provider instance id>`, `<model id>`. The check-in thread runs on them.
-- Review: `<provider instance id>`, `<model id>`, for <which changes, in the owner's words>. The brief of a lead for such a change gets the line `Review:` from the skill's section "Project brief". If you cannot tell from the owner's words for a task whether this line is for it, it is.
+- Review: `<provider instance id>`, `<model id>`, for <which changes, in the owner's words>. The brief of a lead for such a change gets the line `Review:` from the skill's section "Project brief". If you cannot tell from the owner's words for a task whether this line is for it, it is. A brief in which the words of the `Lead` line order a review gets no second one.
+- There can be more than one `Lead` line, each for its own kind of task. Take the first one that is for the task. If you cannot tell whether a line is for it, it is not. Tell the owner which line you took.
 - A role with no line runs on the agent and model of the thread that starts it. If T3 Code refuses the agent or the model of a line, or a thread fails at its start because of them, start nothing on another one, and tell the owner.
 ```
 
 - The values come from `orchestrator_capabilities`: the `providerInstanceId` of a provider and the `id` of one of its models, written as that tool gives them. For "Claude Code", "Codex" or "Pi", take the provider whose `displayName` or `driverKind` fits, and check that `canRunChildTask` is true. A model of Pi on Bedrock has the `global.` prefix in its id, as in `amazon-bedrock/global.anthropic.claude-fable-5-2`.
 - If the owner names an agent and no model, show the models of that agent and ask which one. Guess no model.
 - A line is a setup change (section "Change"): only on the owner's word, and committed in the same turn. `Worker`, `Lead` and `Review` hold from the next start.
+- The owner can give leads by the kind of task, such as "a complicated task: a lead on Pi that uses the orchestrate skill; each other task: a lead on Claude Code". Write one `Lead` line for each kind, in the owner's order, and end with the line for each other task if the owner named one. A `Lead` line with no "for" part is for every task.
 - `Check-ins`, when the check-in thread exists: also set that thread with `t3_thread_configure` (its thread id, and `modelSelection` with `instanceId` and `model`). If a guard refuses the call, one worker makes it. Then do "Guard" again. Each run of that thread is a fresh session, so the next check-in runs on the new agent.
 
 ## Chief rules
@@ -310,7 +312,8 @@ Where: <repository, if the task has one; workspace folder>
 Bot folder: <full path of the bot's folder>
 Limits: <what not to touch; time or size limit if the owner gave one>
 The owner's words, quoted: "<the instruction>"
-Review: <only when the section "Agents" of the bot file has a line `Review:` and this task is one of its changes; else leave this line out> before you report, have one child review your change: `delegate_task` with the role `review` and the `target` `<provider instance id>`, `<model id>`. Give it the goal and where the change is. Fix what it finds, or say why not. Your result says what it found.
+Rules of the bot, word for word: <the words that the `Lead` line for this task gives for its brief, and each rule of the bot file that limits what may be done and that can apply to this task: from "Must ask first", from "Rules that are only for this bot", and from a section such as "Never". If you cannot tell whether a rule can apply, it does. With no such rule: "none".> These rules are the owner's. Follow each one. Where a skill that you use says something else, the rule comes first, and your result says so.
+Review: <only when the section "Agents" of the bot file has a line `Review:`, this task is one of its changes, and the words of the `Lead` line order no review; else leave this line out> before you report, have one child review your change: `delegate_task` with the role `review` and the `target` `<provider instance id>`, `<model id>`. Give it the goal and where the change is. Fix what it finds, or say why not. Your result says what it found.
 
 How (steps 1 to 4 are for a task that changes code):
 1. Check out what you need. Build before you change anything.
